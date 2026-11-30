@@ -1,6 +1,6 @@
 {
   "format": "nse-announcement-csv-parts-v1",
-  "generated_at_utc": "2026-11-30T05:06:59.890229+00:00",
+  "generated_at_utc": "2026-11-30T05:10:18.884555+00:00",
   "source_legacy_filename": "historical_nse_announcements.csv",
   "columns": [
     "Symbol",
@@ -18,7 +18,7 @@
     "IdentityStatus",
     "DateStatus"
   ],
-  "total_rows": 167303,
+  "total_rows": 167883,
   "max_part_bytes": 26214400,
   "part_count": 5,
   "parts": [
@@ -42,15 +42,15 @@
     },
     {
       "path": "part-00004.csv",
-      "bytes": 26213857,
-      "rows": 40687,
-      "sha256": "8cafacfafe588ed5372419782d749dd6584c85c734840319ff694d0fa22fbd90"
+      "bytes": 26213984,
+      "rows": 40761,
+      "sha256": "4c7be8f6e48dd680cdfe40886a15351a96ccc09d1638c03feeab9e5b0645768c"
     },
     {
       "path": "part-00005.csv",
-      "bytes": 1435123,
-      "rows": 2219,
-      "sha256": "ce9d7b0f3e4df1669fede9755fd1ae8923341427ae775e22564f2d34eee54663"
+      "bytes": 1691965,
+      "rows": 2725,
+      "sha256": "8d32fc0bae22a313bae8d133fbb31e07d8b284f83233a37b017dcb45d65b1ffb"
     }
   ],
   "verified": true
