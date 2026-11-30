@@ -1,0 +1,113 @@
+name: Bootstrap durable NSE Bhavcopy archive
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "bhavcopy_archive.py"
+      - "test_bhavcopy_archive.py"
+      - ".github/workflows/bhavcopy-archive-bootstrap.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bhavcopy-archive-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Restore existing Bhavcopy cache for migration
+        uses: actions/cache/restore@v5
+        with:
+          path: data/bhavcopy/
+          key: nse-bhavcopy-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            nse-bhavcopy-${{ runner.os }}-${{ github.ref_name }}-
+            nse-bhavcopy-${{ runner.os }}-main-
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Reuse an already verified archive when present
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p data/bhavcopy
+          TAG="bhavcopy-archive"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release download "$TAG" --pattern 'bhavcopy_*.csv' --pattern 'bhavcopy_manifest.json' --dir data/bhavcopy --clobber
+            if [ ! -f data/bhavcopy/bhavcopy_manifest.json ]; then
+              echo "ERROR: Existing Bhavcopy release has no manifest; refusing to overwrite it."
+              exit 1
+            fi
+            python bhavcopy_archive.py verify --root data/bhavcopy --manifest data/bhavcopy/bhavcopy_manifest.json
+            echo "BHAVCOPY_BOOTSTRAP=ALREADY_COMPLETE"
+            exit 0
+          fi
+          echo "BHAVCOPY_BOOTSTRAP=REQUIRED"
+
+      - name: Backfill and build initial 220-session archive
+        run: |
+          set -euo pipefail
+          python -m py_compile bhavcopy_archive.py volume_gainer.py
+          python -m pytest -q test_bhavcopy_archive.py
+          python bhavcopy_archive.py bootstrap --root data/bhavcopy --sessions 220
+          python bhavcopy_archive.py verify --root data/bhavcopy --manifest data/bhavcopy/bhavcopy_manifest.json
+          python storage_guard.py --root . --max-mb 50
+
+      - name: Upload initial Bhavcopy assets and manifest
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="bhavcopy-archive"
+          MANIFEST="data/bhavcopy/bhavcopy_manifest.json"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release was created by another run; refusing to overwrite bootstrap data."
+            exit 1
+          fi
+          gh release create "$TAG" --title "Official NSE Bhavcopy rolling archive" --notes "Rolling archive of the latest 220 validated official NSE equity trading-session Bhavcopy CSV files. Each asset is date-checked and SHA-256 verified by bhavcopy_archive.py."
+          python - <<'PY' > /tmp/bhavcopy-bootstrap-assets.txt
+          import json
+          with open("data/bhavcopy/bhavcopy_manifest.json", encoding="utf-8") as f:
+              manifest = json.load(f)
+          for entry in manifest["sessions"]:
+              print(entry["filename"])
+          PY
+          while IFS= read -r asset; do
+            [ -n "$asset" ] || continue
+            gh release upload "$TAG" "data/bhavcopy/$asset"
+          done < /tmp/bhavcopy-bootstrap-assets.txt
+          gh release upload "$TAG" "$MANIFEST"
+
+          mkdir -p /tmp/bhavcopy-bootstrap-readback
+          gh release download "$TAG" --pattern 'bhavcopy_*.csv' --pattern 'bhavcopy_manifest.json' --dir /tmp/bhavcopy-bootstrap-readback --clobber
+          python bhavcopy_archive.py verify --root /tmp/bhavcopy-bootstrap-readback --manifest /tmp/bhavcopy-bootstrap-readback/bhavcopy_manifest.json
+          echo "BHAVCOPY_RELEASE_BOOTSTRAP=REMOTE_READBACK_VERIFIED"
+
+      - name: Save migrated Bhavcopy cache
+        if: success()
+        uses: actions/cache/save@v5
+        with:
+          path: data/bhavcopy/
+          key: nse-bhavcopy-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}
