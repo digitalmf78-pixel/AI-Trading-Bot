@@ -7,6 +7,7 @@ extracted XML before copying any file into the live cache.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -190,6 +191,46 @@ def restore_archive(archive_dir: Path, destination: Path) -> dict:
     return manifest
 
 
+
+def audit_evidence_references(repo_root: Path, evidence_csv: Path) -> dict:
+    """Fail closed if the durable evidence ledger references missing or changed XML."""
+    repo_root = repo_root.resolve()
+    evidence_csv = evidence_csv.resolve()
+    try:
+        evidence_csv.relative_to(repo_root)
+    except ValueError as exc:
+        raise ValueError("Evidence ledger must be inside repository root") from exc
+    if not evidence_csv.is_file():
+        raise FileNotFoundError(f"Evidence ledger missing: {evidence_csv}")
+    checked = 0
+    with evidence_csv.open("r", encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        required = {"EvidenceFilePath", "EvidenceSHA256"}
+        if not required.issubset(set(reader.fieldnames or [])):
+            raise ValueError("Evidence ledger is missing EvidenceFilePath/EvidenceSHA256 columns")
+        for row_number, row in enumerate(reader, start=2):
+            raw_path = (row.get("EvidenceFilePath") or "").strip()
+            expected_hash = (row.get("EvidenceSHA256") or "").strip().lower()
+            if not raw_path or not expected_hash:
+                raise ValueError(f"Evidence row {row_number} has an empty XML path or SHA-256")
+            rel = _safe_relative(raw_path.replace("\\\\", "/"))
+            if rel.parts[:3] != ("data", "cache", "xbrl_samples"):
+                raise ValueError(f"Evidence row {row_number} points outside archived XBRL cache: {raw_path}")
+            path = (repo_root / Path(*rel.parts)).resolve()
+            try:
+                path.relative_to(repo_root)
+            except ValueError as exc:
+                raise ValueError(f"Evidence row {row_number} escapes repository root") from exc
+            if not path.is_file():
+                raise FileNotFoundError(f"Evidence XML missing for row {row_number}: {raw_path}")
+            actual_hash = sha256_file(path)
+            if actual_hash != expected_hash:
+                raise ValueError(f"Evidence XML SHA-256 mismatch at row {row_number}: {raw_path}")
+            checked += 1
+    return {"evidence_rows_checked": checked, "status": "VERIFIED"}
+
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
@@ -202,14 +243,20 @@ def main() -> int:
     restore = sub.add_parser("restore")
     restore.add_argument("--archive-dir", type=Path, required=True)
     restore.add_argument("--destination", type=Path, default=Path("data/cache/xbrl_samples"))
+    audit = sub.add_parser("audit-evidence")
+    audit.add_argument("--repo-root", type=Path, default=Path("."))
+    audit.add_argument("--evidence", type=Path, default=Path("data/inputs/fundamental_metric_verification_evidence.csv"))
     args = parser.parse_args()
     if args.command == "build":
         result = build_archive(args.root, args.output, args.part_mb * 1024 * 1024)
     elif args.command == "verify":
         result = verify_archive(args.archive_dir)
-    else:
+    elif args.command == "restore":
         result = restore_archive(args.archive_dir, args.destination)
-    print(json.dumps({"status": "VERIFIED", "xml_files": result["xml_file_count"],
+    else:
+        result = audit_evidence_references(args.repo_root, args.evidence)
+    print(json.dumps(result if args.command == "audit-evidence" else
+                     {"status": "VERIFIED", "xml_files": result["xml_file_count"],
                       "parts": len(result["parts"])}, sort_keys=True))
     return 0
 
