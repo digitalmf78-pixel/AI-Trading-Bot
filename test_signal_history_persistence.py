@@ -87,8 +87,12 @@ def test_outcomes_append_once_and_reject_conflicting_rewrite(tmp_path):
     changed = _outcome("2026-11-10", "ABC")
     changed["CloseReturnPct"] = "9.9"
     _write(outcome_source, OUTCOME_COLUMNS, [changed])
-    result = persist_history(signal, outcome_source, history, tmp_path / "outcomes-history.csv", schema)
-    assert result["outcomes_appended"] == 0
+    try:
+        persist_history(signal, outcome_source, history, tmp_path / "outcomes-history.csv", schema)
+    except RuntimeError as exc:
+        assert "SIGNAL_OUTCOME_PERSISTENCE_FAILED" in str(exc)
+    else:
+        raise AssertionError("conflicting immutable outcome must fail closed")
     saved = list(csv.DictReader((tmp_path / "outcomes-history.csv").open(newline="", encoding="utf-8")))
     assert saved[0]["CloseReturnPct"] == ""
 
