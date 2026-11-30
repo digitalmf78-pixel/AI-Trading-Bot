@@ -528,8 +528,8 @@ jobs:
           HISTORY="data/signal_history/signal_log.csv"
           SCHEMA="data/signal_history/schema_version.txt"
           if [ ! -f "$SCHEMA" ] || [ "$(tr -d '\r\n' < "$SCHEMA")" != "1.0" ]; then
-            echo "[SIGNAL HISTORY] WARNING: schema marker mismatch; durable history not updated."
-            exit 0
+            echo "[SIGNAL HISTORY] ERROR: schema marker mismatch; refusing to skip durable history persistence."
+            exit 1
           fi
           python -u signal_history_persistence.py persist
           python storage_guard.py --root . --max-mb 50
