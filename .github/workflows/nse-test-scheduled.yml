@@ -145,6 +145,7 @@ jobs:
           else
             echo "XBRL_EVIDENCE_ARCHIVE=NOT_YET_CREATED; existing Actions cache remains the migration source."
           fi
+          python xbrl_evidence_archive.py audit-evidence --repo-root . --evidence data/inputs/fundamental_metric_verification_evidence.csv
 
       - name: Verify restored durable Bhavcopy archive
         run: |
@@ -659,6 +660,7 @@ jobs:
           set -euo pipefail
           TAG="nse-xbrl-evidence-archive"
           OUT="/tmp/xbrl-evidence-build"
+          python xbrl_evidence_archive.py audit-evidence --repo-root . --evidence data/inputs/fundamental_metric_verification_evidence.csv
           rm -rf "$OUT"
           if ! find data/cache/xbrl_samples -type f -name "*.xml" -print -quit 2>/dev/null | grep -q .; then
             echo "XBRL_EVIDENCE_ARCHIVE=NO_XML_FILES_TO_PUBLISH; existing release is left unchanged."
