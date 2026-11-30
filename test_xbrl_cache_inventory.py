@@ -1,0 +1,81 @@
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from xbrl_cache_inventory import inventory_caches, main
+
+
+def _write_index(root: Path, symbol: str, url: str, checked_at: str):
+    index = root / "data/cache/shareholding_xbrl/filing_index" / f"{symbol}.json"
+    index.parent.mkdir(parents=True, exist_ok=True)
+    index.write_text(json.dumps({
+        "symbol": symbol,
+        "checked_at_utc": checked_at,
+        "status": "DATA_FOUND",
+        "latest_filing": {
+            "symbol": symbol,
+            "period_end": "2026-09-30",
+            "xbrl": url,
+        },
+    }), encoding="utf-8")
+    return index
+
+
+def test_inventory_is_read_only_and_maps_current_shareholding_xml(tmp_path):
+    now = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
+    url = "https://nsearchives.nseindia.com/corporate/xbrl/SHP_AAA.xml"
+    _write_index(tmp_path, "AAA", url, "2026-11-29T12:00:00+00:00")
+    import hashlib
+    digest = hashlib.sha256(url.encode()).hexdigest()[:20]
+    xml = tmp_path / "data/cache/shareholding_xbrl/xbrl" / f"{digest}.xml"
+    xml.parent.mkdir(parents=True, exist_ok=True)
+    xml.write_bytes(b"<xbrl>official filing bytes</xbrl>")
+    pair = tmp_path / "data/cache/xbrl_period_pairs" / "pair.xml"
+    pair.parent.mkdir(parents=True, exist_ok=True)
+    pair.write_bytes(b"<xbrl>diagnostic candidate</xbrl>")
+
+    before = {p: p.read_bytes() for p in (xml, pair, next((tmp_path / "data/cache/shareholding_xbrl/filing_index").glob("*.json")))}
+    report = inventory_caches(tmp_path, now=now)
+
+    assert report["mode"] == "READ_ONLY_DRY_RUN"
+    assert report["deletion_performed"] is False
+    assert report["ttl_enabled"] is False
+    assert report["summaries"]["xbrl_period_pairs"]["file_count"] == 1
+    assert report["files"]["shareholding_xbrl"][0]["referenced_by_current_index"] is True
+    assert report["files"]["shareholding_filing_index"][0]["checked_age_days"] == 1.0
+    assert {p: p.read_bytes() for p in before} == before
+
+
+def test_unmapped_shareholding_xml_is_preserved_and_flagged(tmp_path):
+    xml = tmp_path / "data/cache/shareholding_xbrl/xbrl" / "old-filing.xml"
+    xml.parent.mkdir(parents=True, exist_ok=True)
+    xml.write_bytes(b"<old/>")
+    report = inventory_caches(tmp_path)
+    record = report["files"]["shareholding_xbrl"][0]
+    assert record["referenced_by_current_index"] is False
+    assert record["retention_decision"] == "KEEP_NO_TTL"
+    assert "Preserve" in record["review_note"]
+
+
+def test_corrupt_filing_index_is_flagged_and_never_marked_for_deletion(tmp_path):
+    index = tmp_path / "data/cache/shareholding_xbrl/filing_index/BAD.json"
+    index.parent.mkdir(parents=True, exist_ok=True)
+    index.write_text("{broken", encoding="utf-8")
+    report = inventory_caches(tmp_path)
+    record = report["files"]["shareholding_filing_index"][0]
+    assert record["metadata_status"] == "CORRUPT_OR_UNREADABLE_JSON"
+    assert record["retention_decision"] == "KEEP_AND_REVIEW"
+
+
+def test_inventory_handles_missing_cache_directories(tmp_path):
+    report = inventory_caches(tmp_path)
+    assert all(value["file_count"] == 0 for value in report["summaries"].values())
+
+
+def test_report_output_cannot_be_written_inside_protected_cache(tmp_path):
+    protected = tmp_path / "data/cache/xbrl_period_pairs/report.json"
+    with pytest.raises(SystemExit):
+        main(["--repo-root", str(tmp_path), "--output", str(protected)])
+    assert not protected.exists()
