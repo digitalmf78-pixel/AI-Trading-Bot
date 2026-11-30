@@ -508,7 +508,6 @@ jobs:
           mkdir -p data/signal_history
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python storage_guard.py --root . --max-mb 50
           git add -f -- "$SCHEMA"
           if [ -f "$HISTORY" ]; then
             git add -f -- "$HISTORY"
@@ -561,9 +560,9 @@ jobs:
             fi
           done
 
+          python storage_guard.py --root . --max-mb 50
           if [ -f data/inputs/fundamental_metrics.csv ]; then
-            python storage_guard.py --root . --max-mb 50
-          git add -f data/inputs/fundamental_metrics.csv
+            git add -f data/inputs/fundamental_metrics.csv
           fi
           if [ -f data/inputs/fundamental_metric_verification_evidence.csv ]; then
             git add -f data/inputs/fundamental_metric_verification_evidence.csv
