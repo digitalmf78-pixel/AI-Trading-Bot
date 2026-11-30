@@ -654,6 +654,10 @@ jobs:
           TAG="nse-xbrl-evidence-archive"
           OUT="/tmp/xbrl-evidence-build"
           rm -rf "$OUT"
+          if ! find data/cache/xbrl_samples -type f -name "*.xml" -print -quit 2>/dev/null | grep -q .; then
+            echo "XBRL_EVIDENCE_ARCHIVE=NO_XML_FILES_TO_PUBLISH; existing release is left unchanged."
+            exit 0
+          fi
           python xbrl_evidence_archive.py build --root data/cache/xbrl_samples --output "$OUT" --part-mb 40
           python xbrl_evidence_archive.py verify --archive-dir "$OUT"
 
