@@ -37,7 +37,13 @@ def load_ledger(legacy_path: Path, parts_dir: Path, columns: list[str]) -> pd.Da
         return pd.read_csv(legacy_path, dtype=str).fillna("").reindex(columns=columns)
     manifest_path = parts_dir / "manifest.json"
     if not manifest_path.exists():
-        return pd.DataFrame(columns=columns)
+        backup_dir = parts_dir.with_name(parts_dir.name + ".previous")
+        backup_manifest = backup_dir / "manifest.json"
+        if backup_manifest.exists():
+            parts_dir = backup_dir
+            manifest_path = backup_manifest
+        else:
+            return pd.DataFrame(columns=columns)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("format") != "nse-announcement-csv-parts-v1" or not manifest.get("verified"):
         raise RuntimeError("Announcement partition manifest is missing or not verified")
@@ -70,6 +76,15 @@ def persist_ledger(
     if part_max_bytes <= 0 or part_max_bytes > MAX_FILE_BYTES:
         raise ValueError("part_max_bytes must be between 1 byte and 50 MiB")
     parts_dir.parent.mkdir(parents=True, exist_ok=True)
+    backup = parts_dir.with_name(parts_dir.name + ".previous")
+    if backup.exists():
+        if not parts_dir.exists():
+            backup.rename(parts_dir)
+        else:
+            # A prior run may have stopped after publishing new parts but before
+            # removing the old backup. Verify the published set before cleanup.
+            load_ledger(Path("__no_legacy_ledger__"), parts_dir, columns)
+            shutil.rmtree(backup)
     temp_dir = Path(tempfile.mkdtemp(prefix=parts_dir.name + ".tmp-", dir=parts_dir.parent))
     parts = []
     total_rows = 0
@@ -151,9 +166,6 @@ def persist_ledger(
             encoding="utf-8",
         )
 
-        backup = parts_dir.with_name(parts_dir.name + ".previous")
-        if backup.exists():
-            raise RuntimeError(f"Previous partition backup exists; manual review required: {backup}")
         if parts_dir.exists():
             parts_dir.rename(backup)
         try:
@@ -187,7 +199,7 @@ def oversized_files(root: Path, max_bytes: int = MAX_FILE_BYTES):
     if not root.exists():
         return found
     for current, dirs, files in os.walk(root):
-        dirs[:] = [name for name in dirs if not name.endswith(".tmp")]
+        dirs[:] = [name for name in dirs if ".tmp-" not in name]
         for name in files:
             path = Path(current) / name
             if path.stat().st_size > max_bytes:
