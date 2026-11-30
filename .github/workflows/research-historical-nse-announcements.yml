@@ -55,6 +55,7 @@ jobs:
       - name: Run announcement storage partition tests
         run: python -m pytest -q test_research_announcement_storage.py
       - name: Migrate any legacy oversized announcement CSV
+        id: storage_migration
         run: python -u research_historical_nse_announcements.py --migrate-storage
       - name: Run bounded official NSE announcement backfill
         env:
@@ -64,6 +65,7 @@ jobs:
           ANNOUNCEMENT_END_DATE: ${{ inputs.end_date }}
         run: python -u research_historical_nse_announcements.py
       - name: Persist research-only data on this branch
+        if: always() && steps.storage_migration.outcome == 'success'
         env:
           TARGET_BRANCH: research/historical-announcements-only-2026-11-14
         run: |
