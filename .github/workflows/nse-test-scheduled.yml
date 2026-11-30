@@ -49,7 +49,7 @@ on:
       - "bhavcopy_archive.py"
       - "test_bhavcopy_archive.py"
       - "xbrl_evidence_archive.py"
-      - "test_xbrl_evidence_archive.py"
+      - "test_xbrl_evidence_archive.py"\n      - "xbrl_cache_inventory.py"\n      - "test_xbrl_cache_inventory.py"
   schedule:
     # 16:40 UTC = 22:10 IST: EOD scan after NSE data is usually available.
     - cron: "40 16 * * 1-5"
@@ -129,6 +129,12 @@ jobs:
           set -euo pipefail
           python -m py_compile xbrl_evidence_archive.py
           python -m pytest -q test_xbrl_evidence_archive.py
+
+      - name: Test read-only XBRL cache inventory
+        run: |
+          set -euo pipefail
+          python -m py_compile xbrl_cache_inventory.py
+          python -m pytest -q test_xbrl_cache_inventory.py
 
       - name: Restore durable XBRL evidence archive
         env:
