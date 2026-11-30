@@ -79,7 +79,7 @@ jobs:
           git commit -m "Research: persist historical NSE announcement batch"
           for attempt in 1 2 3 4 5; do
             git fetch origin "${TARGET_BRANCH}"
-            git rebase "origin/${TARGET_BRANCH}"
+            git -c rebase.autoStash=true rebase "origin/${TARGET_BRANCH}"
             if git push origin "HEAD:${TARGET_BRANCH}"; then
               echo "Research announcement cache persisted successfully."
               exit 0
