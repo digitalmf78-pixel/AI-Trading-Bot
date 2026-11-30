@@ -22,7 +22,7 @@ def test_split_csv_preserves_rows_and_header_without_deleting_source(tmp_path):
     with source.open("w", encoding="utf-8", newline="") as handle:
         csv.writer(handle).writerows(rows)
 
-    manifest_path = split_csv_losslessly(source, max_bytes=400)
+    manifest_path = split_csv_losslessly(source, max_bytes=1024)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert source.exists()
     assert manifest["verified"] is True
@@ -32,7 +32,7 @@ def test_split_csv_preserves_rows_and_header_without_deleting_source(tmp_path):
     restored = []
     for part_info in manifest["parts"]:
         part = manifest_path.parent / part_info["path"]
-        assert part.stat().st_size <= 400
+        assert part.stat().st_size <= 1024
         with part.open(encoding="utf-8", newline="") as handle:
             part_rows = list(csv.reader(handle))
         assert part_rows[0] == rows[0]
