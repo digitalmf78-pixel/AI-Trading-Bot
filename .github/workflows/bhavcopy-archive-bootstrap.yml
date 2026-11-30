@@ -47,6 +47,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Reuse an already verified archive when present
+        id: archive_check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -61,11 +62,14 @@ jobs:
             fi
             python bhavcopy_archive.py verify --root data/bhavcopy --manifest data/bhavcopy/bhavcopy_manifest.json
             echo "BHAVCOPY_BOOTSTRAP=ALREADY_COMPLETE"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          echo "exists=false" >> "$GITHUB_OUTPUT"
           echo "BHAVCOPY_BOOTSTRAP=REQUIRED"
 
       - name: Backfill and build initial 220-session archive
+        if: steps.archive_check.outputs.exists != 'true'
         run: |
           set -euo pipefail
           python -m py_compile bhavcopy_archive.py volume_gainer.py
@@ -75,7 +79,7 @@ jobs:
           python storage_guard.py --root . --max-mb 50
 
       - name: Upload initial Bhavcopy assets and manifest
-        if: success()
+        if: success() && steps.archive_check.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
