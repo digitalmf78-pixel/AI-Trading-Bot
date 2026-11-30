@@ -67,8 +67,12 @@ def test_changed_existing_signal_fields_fail_closed(tmp_path):
     _write(history, SIGNAL_COLUMNS, [_signal("2026-11-10", "ABC")])
     source = tmp_path / "run.csv"
     _write(source, SIGNAL_COLUMNS, [_signal("2026-11-10", "ABC", "SKIP")])
-    result = persist_history(source, tmp_path / "outcomes.csv", history, tmp_path / "outcomes-history.csv", schema)
-    assert result["signals_appended"] == 0
+    try:
+        persist_history(source, tmp_path / "outcomes.csv", history, tmp_path / "outcomes-history.csv", schema)
+    except RuntimeError as exc:
+        assert "SIGNAL_HISTORY_PERSISTENCE_FAILED" in str(exc)
+    else:
+        raise AssertionError("changed immutable signal fields must fail closed")
     saved = list(csv.DictReader(history.open(newline="", encoding="utf-8")))
     assert saved[0]["EODWatchlistStatus"] == "WATCH"
 
