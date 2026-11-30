@@ -24,6 +24,7 @@ This policy applies to the NSE EOD scanner repository. It is designed to keep ev
 | Append-only signal history and outcomes | Permanent | Required for signal traceability and forward outcome evaluation |
 | Temporary downloads, transient response cache and diagnostic logs | Candidate for 30-day TTL only after reader/dependency review | Rebuildable operational data |
 | GitHub Actions cache | Rebuildable acceleration only; never the sole copy of required history | Cache eviction is outside repository retention guarantees |
+| Official NSE XBRL XML samples | Preserve in the `nse-xbrl-evidence-archive` GitHub Release after archive publication; retain local copies until remote read-back verification | Fundamental verification and diagnostic audits may depend on original XML bytes and relative paths |
 
 ## Safe cleanup sequence
 
@@ -50,5 +51,6 @@ Readers of partitioned CSV data must:
 
 - data/bhavcopy/ remains ignored by Git, but the latest 220 validated official NSE Bhavcopy CSVs are stored as assets in the dedicated public GitHub Release `bhavcopy-archive`. Actions cache is only a rebuildable acceleration layer. The release manifest records each session date, byte size, row count, and SHA-256 hash. Older release assets and local cache copies may be pruned only after the replacement 220-session set has been uploaded and remotely verified.
 - Delivery history is persisted separately and must not be shortened to 30 days.
+- `data/cache/xbrl_samples/` is restored from the `nse-xbrl-evidence-archive` Release before the NSE scan when that Release exists. The archive manifest records original relative paths, per-XML byte sizes and SHA-256 hashes; compressed archive parts are capped at 40 MiB. The workflow reads the uploaded parts back and verifies them before treating publication as successful. The source cache is not pruned by this process.
 - Fundamental dated snapshots are not safe to prune merely because they are called cache files.
 - No cleanup process may delete permanent fundamentals, XBRL evidence, or signal history.
