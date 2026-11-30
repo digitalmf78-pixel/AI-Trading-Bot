@@ -49,7 +49,9 @@ on:
       - "bhavcopy_archive.py"
       - "test_bhavcopy_archive.py"
       - "xbrl_evidence_archive.py"
-      - "test_xbrl_evidence_archive.py"\n      - "xbrl_cache_inventory.py"\n      - "test_xbrl_cache_inventory.py"
+      - "test_xbrl_evidence_archive.py"
+      - "xbrl_cache_inventory.py"
+      - "test_xbrl_cache_inventory.py"
   schedule:
     # 16:40 UTC = 22:10 IST: EOD scan after NSE data is usually available.
     - cron: "40 16 * * 1-5"
