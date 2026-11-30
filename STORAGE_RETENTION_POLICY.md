@@ -48,7 +48,7 @@ Readers of partitioned CSV data must:
 
 ## Important current constraints
 
-- data/bhavcopy/ is ignored by Git and currently relies on Actions cache restoration; cache storage is not a permanent repository archive.
+- data/bhavcopy/ remains ignored by Git, but the latest 220 validated official NSE Bhavcopy CSVs are stored as assets in the dedicated public GitHub Release `bhavcopy-archive`. Actions cache is only a rebuildable acceleration layer. The release manifest records each session date, byte size, row count, and SHA-256 hash. Older release assets and local cache copies may be pruned only after the replacement 220-session set has been uploaded and remotely verified.
 - Delivery history is persisted separately and must not be shortened to 30 days.
 - Fundamental dated snapshots are not safe to prune merely because they are called cache files.
 - No cleanup process may delete permanent fundamentals, XBRL evidence, or signal history.
