@@ -87,7 +87,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python -u research_historical_nse_announcements.py --check-storage
-          git add data/research/historical_nse_announcement*
+          git add -A -- data/research/historical_nse_announcements.csv data/research/historical_nse_announcement_parts data/research/historical_nse_announcement_diagnostics.csv data/research/historical_nse_announcement_manifest.json
           if git diff --cached --quiet; then
             echo "No new research announcement data to persist."
             exit 0
