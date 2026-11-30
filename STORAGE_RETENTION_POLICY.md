@@ -54,3 +54,23 @@ Readers of partitioned CSV data must:
 - `data/cache/xbrl_samples/` is restored from the `nse-xbrl-evidence-archive` Release before the NSE scan when that Release exists. The archive manifest records original relative paths, per-XML byte sizes and SHA-256 hashes; compressed archive parts are capped at 40 MiB. The workflow also checks every non-empty `EvidenceFilePath`/`EvidenceSHA256` row against the restored XML cache before scanning and before archive publication; missing files or hash mismatches fail the workflow. The workflow reads the uploaded parts back and verifies them before treating publication as successful. The source cache is not pruned by this process.
 - Fundamental dated snapshots are not safe to prune merely because they are called cache files.
 - No cleanup process may delete permanent fundamentals, XBRL evidence, or signal history.
+
+## Audited XBRL diagnostic and shareholding caches
+
+The following cache paths were reviewed against their current readers and writers. They are **not approved for automatic deletion yet**:
+
+| Path | Observed behavior | Retention decision |
+|---|---|---|
+| `data/cache/xbrl_period_pairs/` | Written by `nse_xbrl_ytd_cashflow_reconciliation.py` as URL-hash-named annual and 9M XML files. The module reads an existing file or downloads it again when absent. Its output is diagnostic/candidate-only and explicitly does not update Fundamental Cache or mark a metric VERIFIED. | Operationally rebuildable, but keep for now. No reliable per-file fetched-at/URL index or expiry audit exists; filesystem mtime alone is not an approved deletion basis. A future 30-day TTL requires a URL-to-file manifest, explicit fetched-at timestamps, dry-run inventory, and tests proving only this diagnostic cache is affected. |
+| `data/cache/shareholding_xbrl/filing_index/` | Per-symbol JSON filing-index cache. `nse_shareholding.py` reuses a valid entry for up to 7 days, then refreshes it from the official NSE endpoint. | Treat as refreshable metadata, but do not prune automatically yet. Corrupt/stale entries are already bypassed and refreshed when the provider is available; outages can still prevent refresh. A future cleanup must preserve the latest known filing index for offline fallback or explicitly accept that limitation. |
+| `data/cache/shareholding_xbrl/xbrl/` | Official NSE shareholding XML stored by a hash of the filing URL. Reused on later calls and parsed to produce shareholding metrics. | Preserve. The URL-to-hash mapping is not separately indexed, older filing URLs may no longer appear in the latest filing index, and no durable evidence manifest currently guarantees re-fetchability. Do not apply a blanket 30-day TTL. |
+
+### Conditions before enabling TTL for these paths
+
+1. Add an atomic URL-to-file metadata index with original official URL, symbol, filing period, fetched-at timestamp, file size, and SHA-256; never derive source identity from the hash filename alone.
+2. Add a read-only inventory/dry-run command that reports counts, sizes, ages, missing metadata, and proposed expirations. Unknown or malformed metadata must be retained and reported, not deleted.
+3. Add tests for URL identity, file hash mismatch, stale index refresh, provider outage, and preservation of the newest filing XML per symbol.
+4. Run dry-run in CI for multiple successful scheduled cycles and inspect the report before enabling deletion.
+5. Only then consider a 30-day TTL for unreferenced diagnostic annual/9M pairs. Shareholding XML should remain retained until a verified replacement/archive strategy exists.
+
+No cleanup was performed during this audit. The 30-day policy is not active for either path.
