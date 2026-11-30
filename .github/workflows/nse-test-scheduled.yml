@@ -170,7 +170,7 @@ jobs:
               print(f"BHAVCOPY_CACHE_DATE_RANGE={oldest.isoformat()}..{latest.isoformat()}")
               required = []
               cursor = latest - timedelta(days=1)
-              while len(required) < 220 and (latest - cursor).days <= 350:
+              while len(required) < 220 and (latest - cursor).days <= 400:
                   if is_trading_session(cursor):
                       required.append(cursor)
                   cursor -= timedelta(days=1)
