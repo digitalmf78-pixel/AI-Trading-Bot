@@ -197,7 +197,11 @@ def persist_history(
                     csv.DictWriter(handle, fieldnames=OUTCOME_COLUMNS).writerows(outcome_additions)
             outcomes_appended = len(outcome_additions)
         except Exception as exc:
-            print(f"[SIGNAL OUTCOMES] WARNING: outcome persistence skipped; scanner continues: {exc}")
+            # Do not report a successful persistence run when immutable outcome
+            # evidence could not be validated or saved. Signal rows may already
+            # have been appended; a rerun safely deduplicates them and retries
+            # outcome persistence after the underlying issue is corrected.
+            raise RuntimeError(f"SIGNAL_OUTCOME_PERSISTENCE_FAILED: {exc}") from exc
 
     print(f"[SIGNAL HISTORY] Appended {len(additions)} new immutable signal rows.")
     print(f"[SIGNAL HISTORY] Appended {outcomes_appended} new immutable outcome rows.")
