@@ -48,7 +48,7 @@ def test_verify_rejects_changed_asset_hash(tmp_path, monkeypatch):
     asset = _write(tmp_path, day, "AAA")
     manifest_path = tmp_path / "manifest.json"
     bhavcopy_archive.build_manifest(tmp_path, sessions=1, output=manifest_path)
-    asset.write_text("BizDt,TckrSymb\\n2026-11-04,CHANGED\\n", encoding="utf-8")
+    asset.write_text("BizDt,TckrSymb\n2026-11-04,BBB\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         bhavcopy_archive.verify_manifest(tmp_path, manifest_path)
