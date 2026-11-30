@@ -84,7 +84,7 @@ build_vcp_observation_report = _perf_timed("vcp_observation_analysis")(build_vcp
 # ============================================================
 
 NSE_BASE_URL = "https://nsearchives.nseindia.com/content/cm/"
-HISTORY_DAYS = 200  # retain enough EOD sessions for verified 100D/200D resistance
+HISTORY_DAYS = 220  # keep a 220-session EOD archive; indicators may consume shorter windows
 DATA_CACHE_DIR = os.path.join("data", "bhavcopy")
 BHAVCOPY_404_CACHE_DAYS = 2
 NIFTY_HISTORY_CACHE = os.path.join("data", "cache", "market_index", "nifty50_index_history.csv")
