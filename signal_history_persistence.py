@@ -67,13 +67,13 @@ def restore_history(
     output.mkdir(parents=True, exist_ok=True)
     if history.exists():
         if not schema.exists() or schema.read_text(encoding="utf-8").strip() != SCHEMA_VERSION:
-            print("[SIGNAL HISTORY] WARNING: schema version mismatch; durable history not restored.")
+            raise RuntimeError("[SIGNAL HISTORY] schema version mismatch; refusing to scan without durable history.")
             return False
         try:
             rows = _read_csv(history, SIGNAL_COLUMNS)
             _assert_unique(rows, ("EODDate", "TckrSymb"), "signal history")
         except Exception as exc:
-            print(f"[SIGNAL HISTORY] WARNING: durable signal store invalid; scanner continues without restoring it: {exc}")
+            raise RuntimeError(f"[SIGNAL HISTORY] durable signal store invalid; refusing to scan: {exc}") from exc
             return False
         shutil.copy2(history, output / "signal_log.csv")
         if outcomes.exists():
@@ -82,7 +82,7 @@ def restore_history(
                 _assert_unique(outcome_rows, ("EODDate", "TckrSymb", "HorizonSessions"), "signal outcomes")
                 shutil.copy2(outcomes, output / "signal_outcomes.csv")
             except Exception as exc:
-                print(f"[SIGNAL OUTCOMES] WARNING: durable outcome store not restored; scanner continues: {exc}")
+                raise RuntimeError(f"[SIGNAL OUTCOMES] durable outcome store invalid; refusing to scan: {exc}") from exc
         print(f"[SIGNAL HISTORY] Restored {len(rows)} immutable signal rows.")
     else:
         schema.parent.mkdir(parents=True, exist_ok=True)
@@ -108,10 +108,10 @@ def persist_history(
     outcomes_history = Path(outcomes_path)
     schema = Path(schema_path)
     if not source.exists() or source.stat().st_size == 0:
-        print("[SIGNAL HISTORY] WARNING: per-run signal log missing/empty; persistence skipped.")
+        raise RuntimeError("[SIGNAL HISTORY] per-run signal log is missing or zero-byte; refusing to claim persistence.")
         return {"signals_appended": 0, "outcomes_appended": 0}
     if not schema.exists() or schema.read_text(encoding="utf-8").strip() != SCHEMA_VERSION:
-        print("[SIGNAL HISTORY] WARNING: schema version mismatch; persistence skipped.")
+        raise RuntimeError("[SIGNAL HISTORY] schema version mismatch; refusing to persist.")
         return {"signals_appended": 0, "outcomes_appended": 0}
 
     try:
@@ -129,7 +129,7 @@ def persist_history(
                 if column not in OUTCOME_VALUE_COLUMNS and old_row[column] != new_row[column]:
                     raise ValueError(f"immutable signal field changed for {key}: {column}")
     except Exception as exc:
-        print(f"[SIGNAL HISTORY] WARNING: immutable history validation failed; no signal rows appended: {exc}")
+        raise RuntimeError(f"SIGNAL_HISTORY_PERSISTENCE_FAILED: immutable history validation failed: {exc}") from exc
         return {"signals_appended": 0, "outcomes_appended": 0}
 
     additions = []
