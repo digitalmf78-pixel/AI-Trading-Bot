@@ -692,6 +692,11 @@ jobs:
           { sort /tmp/bhavcopy-keep-assets.txt; echo "bhavcopy_manifest.json"; } | sort > /tmp/bhavcopy-expected-assets.txt
           diff -u /tmp/bhavcopy-expected-assets.txt /tmp/bhavcopy-remote-assets.txt
 
+          # Read the uploaded assets back from GitHub and verify their actual bytes and hashes.
+          mkdir -p /tmp/bhavcopy-remote-readback
+          gh release download "$TAG" --pattern 'bhavcopy_*.csv' --pattern 'bhavcopy_manifest.json' --dir /tmp/bhavcopy-remote-readback --clobber
+          python bhavcopy_archive.py verify --root /tmp/bhavcopy-remote-readback --manifest /tmp/bhavcopy-remote-readback/bhavcopy_manifest.json
+
           # Prune older release assets only after the new 220-session set is remotely verified.
           while IFS= read -r asset; do
             case "$asset" in
