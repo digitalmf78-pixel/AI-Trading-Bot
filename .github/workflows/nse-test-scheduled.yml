@@ -21,6 +21,8 @@ on:
       - ".github/workflows/nse-test-scheduled.yml"
       - "storage_guard.py"
       - "test_storage_guard.py"
+      - "signal_history_persistence.py"
+      - "test_signal_history_persistence.py"
       - "fundamental_data_provider.py"
       - "free_fundamental_sources.py"
       - "nse_shareholding.py"
