@@ -1,0 +1,57 @@
+{
+  "format": "nse-announcement-csv-parts-v1",
+  "generated_at_utc": "2026-11-30T05:06:59.890229+00:00",
+  "source_legacy_filename": "historical_nse_announcements.csv",
+  "columns": [
+    "Symbol",
+    "CompanyName",
+    "PublishedAtUTC",
+    "PublishedAtIST",
+    "Headline",
+    "Description",
+    "AnnouncementType",
+    "EventID",
+    "AttachmentURL",
+    "Source",
+    "SourceURL",
+    "RetrievedAtUTC",
+    "IdentityStatus",
+    "DateStatus"
+  ],
+  "total_rows": 167303,
+  "max_part_bytes": 26214400,
+  "part_count": 5,
+  "parts": [
+    {
+      "path": "part-00001.csv",
+      "bytes": 26214223,
+      "rows": 41507,
+      "sha256": "e0acd9f2d0408c671f46467438d0f9c34631fdf11a3b7fdff900ba912adca0ed"
+    },
+    {
+      "path": "part-00002.csv",
+      "bytes": 26214374,
+      "rows": 41414,
+      "sha256": "c87ce8781eb58a4e46e954dfa75f43443f8307362f7c29e7d84d4056254972ac"
+    },
+    {
+      "path": "part-00003.csv",
+      "bytes": 26214341,
+      "rows": 41476,
+      "sha256": "6ec18d6ed5cf37e83b3e8bf433adef0d7634e8da567208bb24689b00d70ebc1e"
+    },
+    {
+      "path": "part-00004.csv",
+      "bytes": 26213857,
+      "rows": 40687,
+      "sha256": "8cafacfafe588ed5372419782d749dd6584c85c734840319ff694d0fa22fbd90"
+    },
+    {
+      "path": "part-00005.csv",
+      "bytes": 1435123,
+      "rows": 2219,
+      "sha256": "ce9d7b0f3e4df1669fede9755fd1ae8923341427ae775e22564f2d34eee54663"
+    }
+  ],
+  "verified": true
+}
