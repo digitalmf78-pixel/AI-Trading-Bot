@@ -126,3 +126,30 @@ def test_durable_signal_byte_limit_is_checked_before_append(tmp_path):
     saved = list(csv.DictReader(history.open(newline="", encoding="utf-8")))
     assert len(saved) == 1
     assert saved[0]["TckrSymb"] == "ABC"
+
+
+def test_restore_corrupt_durable_signal_history_fails_closed(tmp_path):
+    history = tmp_path / "data/signal_history/signal_log.csv"
+    outcomes = tmp_path / "data/signal_history/signal_outcomes.csv"
+    schema = tmp_path / "data/signal_history/schema_version.txt"
+    schema.parent.mkdir(parents=True, exist_ok=True)
+    schema.write_text(SCHEMA_VERSION)
+    history.write_text("wrong,columns\\nvalue,value\\n", encoding="utf-8")
+    try:
+        restore_history(history, outcomes, schema, tmp_path / "outputs")
+    except RuntimeError as exc:
+        assert "durable signal store invalid" in str(exc)
+    else:
+        raise AssertionError("corrupt durable signal history must block restore")
+
+
+def test_persist_missing_per_run_signal_log_fails_closed(tmp_path):
+    schema = tmp_path / "schema.txt"
+    schema.write_text(SCHEMA_VERSION)
+    try:
+        persist_history(tmp_path / "missing.csv", tmp_path / "outcomes.csv",
+                        tmp_path / "history.csv", tmp_path / "outcomes-history.csv", schema)
+    except RuntimeError as exc:
+        assert "missing or zero-byte" in str(exc)
+    else:
+        raise AssertionError("missing per-run signal log must fail persistence")
