@@ -1,0 +1,41 @@
+name: Repository Storage Integrity
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "storage_guard.py"
+      - "test_storage_guard.py"
+      - "data/**"
+      - "outputs/**"
+      - ".github/workflows/storage-integrity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-storage-integrity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  storage-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Enforce 50 MiB individual-file limit
+        run: python storage_guard.py --root . --max-mb 50
+
+      - name: Run storage guard unit tests
+        run: |
+          python -m pip install --disable-pip-version-check pytest
+          python -m pytest -q test_storage_guard.py
