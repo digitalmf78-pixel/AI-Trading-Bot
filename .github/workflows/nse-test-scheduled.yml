@@ -19,6 +19,8 @@ on:
       - main
     paths:
       - ".github/workflows/nse-test-scheduled.yml"
+      - "storage_guard.py"
+      - "test_storage_guard.py"
       - "fundamental_data_provider.py"
       - "free_fundamental_sources.py"
       - "nse_shareholding.py"
