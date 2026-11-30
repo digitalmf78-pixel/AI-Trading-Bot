@@ -80,7 +80,6 @@ jobs:
         run: python -u research_historical_nse_announcements.py
 
       - name: Persist research-only announcement data
-        if: steps.completion.outputs.complete != 'true'
         env:
           TARGET_BRANCH: research/historical-announcements-only-2026-11-14
         run: |
