@@ -48,6 +48,8 @@ on:
       - "test_potential_accumulation_analysis.py"
       - "bhavcopy_archive.py"
       - "test_bhavcopy_archive.py"
+      - "xbrl_evidence_archive.py"
+      - "test_xbrl_evidence_archive.py"
   schedule:
     # 16:40 UTC = 22:10 IST: EOD scan after NSE data is usually available.
     - cron: "40 16 * * 1-5"
@@ -121,6 +123,22 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
+      - name: Restore durable XBRL evidence archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="nse-xbrl-evidence-archive"
+          mkdir -p /tmp/xbrl-evidence-archive data/cache/xbrl_samples
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release download "$TAG" --pattern 'xbrl-evidence-*.part' --pattern 'xbrl_evidence_archive_manifest.json' --dir /tmp/xbrl-evidence-archive --clobber
+            python xbrl_evidence_archive.py verify --archive-dir /tmp/xbrl-evidence-archive
+            python xbrl_evidence_archive.py restore --archive-dir /tmp/xbrl-evidence-archive --destination data/cache/xbrl_samples
+            echo "XBRL_EVIDENCE_ARCHIVE=RESTORED_AND_VERIFIED"
+          else
+            echo "XBRL_EVIDENCE_ARCHIVE=NOT_YET_CREATED; existing Actions cache remains the migration source."
+          fi
 
       - name: Verify restored durable Bhavcopy archive
         run: |
@@ -626,6 +644,33 @@ jobs:
           # Preserve scanner-generated tracked changes while rebasing the cache commit.
           git -c rebase.autoStash=true rebase "origin/${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Publish and remotely verify durable XBRL evidence archive
+        if: success() && steps.nse_scan.outcome == 'success' && github.event.schedule != '30 2 * * 1-5' && inputs.scan_mode != 'PREMARKET'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="nse-xbrl-evidence-archive"
+          OUT="/tmp/xbrl-evidence-build"
+          rm -rf "$OUT"
+          python xbrl_evidence_archive.py build --root data/cache/xbrl_samples --output "$OUT" --part-mb 40
+          python xbrl_evidence_archive.py verify --archive-dir "$OUT"
+
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Official NSE XBRL evidence archive" --notes "Hash-verified archive of raw official NSE XBRL XML samples. Original relative paths are preserved. Archive parts remain below 50 MiB; source XML files are not pruned."
+          fi
+
+          for asset in "$OUT"/xbrl-evidence-*.part; do
+            gh release upload "$TAG" "$asset" --clobber
+          done
+          gh release upload "$TAG" "$OUT/xbrl_evidence_archive_manifest.json" --clobber
+
+          mkdir -p /tmp/xbrl-evidence-readback
+          gh release download "$TAG" --pattern 'xbrl-evidence-*.part' --pattern 'xbrl_evidence_archive_manifest.json' --dir /tmp/xbrl-evidence-readback --clobber
+          python xbrl_evidence_archive.py verify --archive-dir /tmp/xbrl-evidence-readback
+          echo "XBRL_EVIDENCE_RELEASE_READBACK=PASS"
+          echo "XBRL_EVIDENCE_SOURCE_CACHE_PRUNED=False"
 
       - name: Redact account-derived position sizing from public report artifacts
         id: artifact_redaction
