@@ -58,3 +58,16 @@ def test_build_fails_closed_when_required_session_count_is_missing(tmp_path, mon
     monkeypatch.setattr(bhavcopy_archive, "is_trading_session", lambda day: True)
     with pytest.raises(ValueError, match="incomplete"):
         bhavcopy_archive.build_manifest(tmp_path, sessions=220)
+
+def test_build_rejects_missing_session_inside_rolling_window(tmp_path, monkeypatch):
+    monkeypatch.setattr(bhavcopy_archive, "is_trading_session", lambda day: True)
+    monkeypatch.setattr(
+        bhavcopy_archive,
+        "validate_bhavcopy_date",
+        lambda frame, expected, source="Bhavcopy": frame,
+    )
+    _write(tmp_path, date(2026, 11, 2), "AAA")
+    _write(tmp_path, date(2026, 11, 4), "BBB")
+
+    with pytest.raises(ValueError, match="gaps"):
+        bhavcopy_archive.build_manifest(tmp_path, sessions=2)
