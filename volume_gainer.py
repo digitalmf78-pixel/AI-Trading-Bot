@@ -503,7 +503,7 @@ def get_latest_eod():
 def collect_historical_days(
     latest_date,
     days=HISTORY_DAYS,
-    max_calendar_days=320,  # approximately 200 NSE sessions plus holidays
+    max_calendar_days=400,  # allow enough calendar headroom for 220 NSE sessions plus holidays
 ):
     """Load the existing Bhavcopy history first; download only genuinely missing dates.
 
