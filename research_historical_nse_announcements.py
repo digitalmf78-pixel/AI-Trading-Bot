@@ -6,6 +6,7 @@ historical media-news archive and does not score catalysts or alter production.
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import io
 import json
@@ -17,11 +18,14 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from research_announcement_storage import load_ledger, oversized_files, persist_ledger
+
 UNIVERSE_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
 API_URL = "https://www.nseindia.com/api/corporate-announcements"
 LANDING_URL = "https://www.nseindia.com/companies-listing/corporate-filings-announcements"
 ROOT = Path("data/research")
 LEDGER = ROOT / "historical_nse_announcements.csv"
+LEDGER_PARTS = ROOT / "historical_nse_announcement_parts"
 DIAGNOSTICS = ROOT / "historical_nse_announcement_diagnostics.csv"
 MANIFEST = ROOT / "historical_nse_announcement_manifest.json"
 COLUMNS = [
@@ -84,8 +88,36 @@ def fetch_symbol(session: requests.Session, symbol: str, start: pd.Timestamp, en
     return payload, response.status_code
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Research-only NSE announcement backfill and storage maintenance.")
+    parser.add_argument("--migrate-storage", action="store_true", help="Migrate the legacy monolithic CSV to verified <=25 MiB parts.")
+    parser.add_argument("--check-storage", action="store_true", help="Fail if any file under data/research exceeds 50 MiB.")
+    args = parser.parse_args(argv)
     ROOT.mkdir(parents=True, exist_ok=True)
+
+    if args.check_storage:
+        oversized = oversized_files(ROOT)
+        if oversized:
+            for path, size in oversized:
+                print(f"STORAGE_GUARD=FAIL path={path} size_mb={size / 1048576:.2f}")
+            raise SystemExit(1)
+        print("STORAGE_GUARD=PASS; all data/research files are <=50 MiB.")
+        return
+
+    if args.migrate_storage:
+        if LEDGER.exists():
+            old_ledger = load_ledger(LEDGER, LEDGER_PARTS, COLUMNS)
+            manifest_path = persist_ledger(old_ledger, LEDGER, LEDGER_PARTS, COLUMNS)
+            print(f"ANNOUNCEMENT_STORAGE_MIGRATION=PASS manifest={manifest_path} rows={len(old_ledger)}")
+        else:
+            print("ANNOUNCEMENT_STORAGE_MIGRATION=NOT_REQUIRED; no monolithic legacy CSV.")
+        oversized = oversized_files(ROOT)
+        if oversized:
+            for path, size in oversized:
+                print(f"STORAGE_GUARD=FAIL path={path} size_mb={size / 1048576:.2f}")
+            raise SystemExit(1)
+        print("STORAGE_GUARD=PASS; all data/research files are <=50 MiB.")
+        return
     universe = load_universe()
     batch_size = max(1, min(50, int(os.getenv("ANNOUNCEMENT_BATCH_SIZE", "15"))))
     offset = max(0, int(os.getenv("ANNOUNCEMENT_BATCH_OFFSET", "0")))
@@ -95,7 +127,7 @@ def main():
     if end < start:
         raise ValueError("ANNOUNCEMENT_END_DATE must be on/after ANNOUNCEMENT_START_DATE")
 
-    old = pd.read_csv(LEDGER, dtype=str).fillna("") if LEDGER.exists() else pd.DataFrame(columns=COLUMNS)
+    old = load_ledger(LEDGER, LEDGER_PARTS, COLUMNS)
     old_diag = pd.read_csv(DIAGNOSTICS, dtype=str).fillna("") if DIAGNOSTICS.exists() else pd.DataFrame(columns=DIAG_COLUMNS)
     completed = set(old.loc[old.get("IdentityStatus", pd.Series(dtype=str)).eq("EXACT_SYMBOL"), "Symbol"].astype(str).str.upper()) if not old.empty else set()
     # Also remember symbols that were queried successfully but had zero announcements.
@@ -195,7 +227,7 @@ def main():
     combined = pd.concat([old, pd.DataFrame(rows, columns=COLUMNS)], ignore_index=True).fillna("")
     if not combined.empty:
         combined = combined.drop_duplicates(["Symbol", "EventID"], keep="last").sort_values(["Symbol", "PublishedAtUTC"])
-    combined.reindex(columns=COLUMNS).to_csv(LEDGER, index=False)
+    ledger_manifest = persist_ledger(combined.reindex(columns=COLUMNS), LEDGER, LEDGER_PARTS, COLUMNS)
     diag = pd.concat([old_diag, pd.DataFrame(diagnostics, columns=DIAG_COLUMNS)], ignore_index=True).fillna("")
     if not diag.empty:
         diag = diag.drop_duplicates(["Symbol", "AttemptedAtUTC"], keep="last")
@@ -215,7 +247,7 @@ def main():
         "failed_retry_cooldown_hours": retry_cooldown_hours,
         "announcement_rows_total": int(len(combined)),
         "collection_complete": len(success_symbols) >= len(universe),
-        "ledger_path": str(LEDGER), "diagnostics_path": str(DIAGNOSTICS),
+        "ledger_manifest_path": str(ledger_manifest), "diagnostics_path": str(DIAGNOSTICS),
         "scope_note": "Official NSE corporate announcements only. This is not a complete third-party/media news archive. SUCCESS_EMPTY means query succeeded with no records, not missing data.",
         "production_files_modified": False, "production_scanner_modified": False,
     }
