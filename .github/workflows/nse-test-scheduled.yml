@@ -103,6 +103,7 @@ jobs:
           TAG="bhavcopy-archive"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release download "$TAG" --pattern 'bhavcopy_*.csv' --pattern 'bhavcopy_manifest.json' --dir data/bhavcopy --clobber
+            touch /tmp/bhavcopy-release-found
           else
             echo "BHAVCOPY_RELEASE_ARCHIVE=NOT_YET_CREATED; initial backfill will populate it."
           fi
@@ -124,11 +125,11 @@ jobs:
           set -euo pipefail
           if [ -f data/bhavcopy/bhavcopy_manifest.json ]; then
             python bhavcopy_archive.py verify --root data/bhavcopy --manifest data/bhavcopy/bhavcopy_manifest.json
-          elif find data/bhavcopy -maxdepth 1 -type f -name 'bhavcopy_????????.csv' -print -quit | grep -q .; then
-            echo "ERROR: release CSV assets exist without a verifiable manifest."
+          elif [ -f /tmp/bhavcopy-release-found ]; then
+            echo "ERROR: GitHub Release exists but its Bhavcopy manifest is missing."
             exit 1
           else
-            echo "BHAVCOPY_RELEASE_ARCHIVE=EMPTY; scanner will backfill official sessions."
+            echo "BHAVCOPY_RELEASE_ARCHIVE=EMPTY_OR_LEGACY_CACHE_ONLY; scanner will validate and backfill official sessions."
           fi
 
       - name: Audit restored official NSE Bhavcopy cache coverage
