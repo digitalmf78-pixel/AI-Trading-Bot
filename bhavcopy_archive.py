@@ -8,7 +8,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pandas as pd
 
@@ -37,6 +37,20 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _expected_session_dates(latest, sessions: int) -> list:
+    expected = []
+    cursor = latest
+    for _ in range(370):
+        if is_trading_session(cursor):
+            expected.append(cursor)
+            if len(expected) == sessions:
+                return list(reversed(expected))
+        cursor -= timedelta(days=1)
+    raise ValueError(
+        f"Could not identify {sessions} official NSE sessions within 370 calendar days of {latest}"
+    )
+
+
 def build_manifest(root: str | Path, sessions: int = 220, output: str | Path | None = None) -> dict:
     root = Path(root)
     if sessions < 1:
@@ -61,6 +75,14 @@ def build_manifest(root: str | Path, sessions: int = 220, output: str | Path | N
             f"Bhavcopy archive incomplete: {len(candidates)}/{sessions} valid official sessions"
         )
     selected = candidates[-sessions:]
+    expected_dates = _expected_session_dates(selected[-1][0], sessions)
+    selected_dates = [item[0] for item in selected]
+    if selected_dates != expected_dates:
+        missing = sorted(set(expected_dates) - set(selected_dates))
+        raise ValueError(
+            "Bhavcopy archive has gaps in its latest official-session sequence; "
+            f"missing={','.join(day.isoformat() for day in missing[:20])}"
+        )
     entries = [
         {
             "date": day.isoformat(),
@@ -123,6 +145,8 @@ def verify_manifest(root: str | Path, manifest_path: str | Path) -> dict:
         dates.append(day)
     if dates != sorted(set(dates)):
         raise ValueError("Manifest dates are duplicated or not strictly ascending")
+    if dates != _expected_session_dates(dates[-1], expected_count):
+        raise ValueError("Manifest does not contain the latest consecutive official NSE sessions")
     if dates[0].isoformat() != manifest.get("first_session"):
         raise ValueError("Manifest first_session mismatch")
     if dates[-1].isoformat() != manifest.get("latest_session"):
