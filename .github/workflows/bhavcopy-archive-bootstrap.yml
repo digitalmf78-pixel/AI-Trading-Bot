@@ -8,6 +8,7 @@ on:
     paths:
       - "bhavcopy_archive.py"
       - "test_bhavcopy_archive.py"
+      - "volume_gainer.py"
       - ".github/workflows/bhavcopy-archive-bootstrap.yml"
 
 permissions:
