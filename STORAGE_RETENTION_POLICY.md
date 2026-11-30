@@ -74,3 +74,11 @@ The following cache paths were reviewed against their current readers and writer
 5. Only then consider a 30-day TTL for unreferenced diagnostic annual/9M pairs. Shareholding XML should remain retained until a verified replacement/archive strategy exists.
 
 No cleanup was performed during this audit. The 30-day policy is not active for either path.
+
+### Read-only XBRL cache inventory tooling
+
+- `xbrl_cache_inventory.py` inventories only `data/cache/xbrl_period_pairs/` and `data/cache/shareholding_xbrl/`; it reports file counts, bytes, modification-time age hints, SHA-256 hashes, filing-index checked-at ages, and current URL-hash-to-XML matches.
+- The report explicitly labels itself `READ_ONLY_DRY_RUN`, `deletion_performed=false`, and `ttl_enabled=false`. It does not refresh, move, rename, or delete cache files.
+- Shareholding XML not referenced by the current index is flagged as a possible older filing and retained. Corrupt/missing index metadata is flagged for review and retained.
+- Optional JSON report output must be outside both inventoried cache roots.
+- CI runs the inventory test suite. No TTL cleanup is enabled by this tool.
