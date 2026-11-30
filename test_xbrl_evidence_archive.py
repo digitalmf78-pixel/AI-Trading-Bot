@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from xbrl_evidence_archive import (
-    MANIFEST_NAME, build_archive, restore_archive, verify_archive,
+    MANIFEST_NAME, audit_evidence_references, build_archive, restore_archive, verify_archive,
 )
 
 
@@ -59,3 +59,75 @@ def test_manifest_path_traversal_is_rejected(tmp_path):
     path.write_text(json.dumps(manifest))
     with pytest.raises(ValueError, match="Unsafe archive path"):
         verify_archive(archive)
+
+
+def test_evidence_ledger_references_are_verified(tmp_path):
+    import csv
+    import hashlib
+
+    xml = tmp_path / "data/cache/xbrl_samples/sample.xml"
+    xml.parent.mkdir(parents=True)
+    payload = b"<xbrl/>"
+    xml.write_bytes(payload)
+    ledger = tmp_path / "data/inputs/fundamental_metric_verification_evidence.csv"
+    ledger.parent.mkdir(parents=True)
+    with ledger.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["EvidenceFilePath", "EvidenceSHA256"])
+        writer.writeheader()
+        writer.writerow({
+            "EvidenceFilePath": "data/cache/xbrl_samples/sample.xml",
+            "EvidenceSHA256": hashlib.sha256(payload).hexdigest(),
+        })
+    result = audit_evidence_references(tmp_path, ledger)
+    assert result == {"evidence_rows_checked": 1, "status": "VERIFIED"}
+
+
+def test_evidence_ledger_missing_xml_fails_closed(tmp_path):
+    import csv
+
+    ledger = tmp_path / "data/inputs/evidence.csv"
+    ledger.parent.mkdir(parents=True)
+    with ledger.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["EvidenceFilePath", "EvidenceSHA256"])
+        writer.writeheader()
+        writer.writerow({
+            "EvidenceFilePath": "data/cache/xbrl_samples/missing.xml",
+            "EvidenceSHA256": "0" * 64,
+        })
+    with pytest.raises(FileNotFoundError, match="Evidence XML missing"):
+        audit_evidence_references(tmp_path, ledger)
+
+
+def test_evidence_ledger_hash_mismatch_fails_closed(tmp_path):
+    import csv
+
+    xml = tmp_path / "data/cache/xbrl_samples/sample.xml"
+    xml.parent.mkdir(parents=True)
+    xml.write_text("<xbrl/>")
+    ledger = tmp_path / "data/inputs/evidence.csv"
+    ledger.parent.mkdir(parents=True)
+    with ledger.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["EvidenceFilePath", "EvidenceSHA256"])
+        writer.writeheader()
+        writer.writerow({
+            "EvidenceFilePath": "data/cache/xbrl_samples/sample.xml",
+            "EvidenceSHA256": "0" * 64,
+        })
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        audit_evidence_references(tmp_path, ledger)
+
+
+def test_evidence_ledger_cannot_reference_outside_archived_cache(tmp_path):
+    import csv
+
+    ledger = tmp_path / "data/inputs/evidence.csv"
+    ledger.parent.mkdir(parents=True)
+    with ledger.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["EvidenceFilePath", "EvidenceSHA256"])
+        writer.writeheader()
+        writer.writerow({
+            "EvidenceFilePath": "data/cache/other/file.xml",
+            "EvidenceSHA256": "0" * 64,
+        })
+    with pytest.raises(ValueError, match="outside archived XBRL cache"):
+        audit_evidence_references(tmp_path, ledger)
