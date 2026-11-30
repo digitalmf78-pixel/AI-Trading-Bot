@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 
 from nse_trading_calendar import is_trading_session
-from volume_gainer import validate_bhavcopy_date
+from volume_gainer import collect_historical_days, get_latest_eod, validate_bhavcopy_date
 
 MAX_FILE_BYTES = 50 * 1024 * 1024
 FORMAT = "nse-bhavcopy-release-archive-v1"
@@ -154,9 +154,33 @@ def verify_manifest(root: str | Path, manifest_path: str | Path) -> dict:
     return manifest
 
 
+def bootstrap_archive(root: str | Path = "data/bhavcopy", sessions: int = 220) -> dict:
+    if sessions < 2:
+        raise ValueError("bootstrap requires at least 2 sessions")
+    latest_date, latest_raw = get_latest_eod()
+    if latest_raw is None or latest_raw.empty:
+        raise RuntimeError("Latest official NSE EOD Bhavcopy is unavailable")
+    prior_history = collect_historical_days(latest_date, days=sessions - 1)
+    if len(prior_history) != sessions - 1:
+        raise RuntimeError(
+            f"Historical backfill incomplete: {len(prior_history)}/{sessions - 1} prior sessions"
+        )
+    latest_path = Path(root) / f"bhavcopy_{latest_date.strftime('%Y%m%d')}.csv"
+    if not latest_path.is_file():
+        raise RuntimeError(f"Latest validated Bhavcopy file was not persisted: {latest_path}")
+    validate_bhavcopy_date(
+        pd.read_csv(latest_path), latest_date, source=f"Bhavcopy bootstrap {latest_path}"
+    )
+    manifest_path = Path(root) / "bhavcopy_manifest.json"
+    return build_manifest(root, sessions=sessions, output=manifest_path)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
+    bootstrap = sub.add_parser("bootstrap")
+    bootstrap.add_argument("--root", default="data/bhavcopy")
+    bootstrap.add_argument("--sessions", type=int, default=220)
     build = sub.add_parser("build")
     build.add_argument("--root", default="data/bhavcopy")
     build.add_argument("--sessions", type=int, default=220)
@@ -165,7 +189,13 @@ def main() -> int:
     verify.add_argument("--root", default="data/bhavcopy")
     verify.add_argument("--manifest", default="data/bhavcopy/bhavcopy_manifest.json")
     args = parser.parse_args()
-    if args.command == "build":
+    if args.command == "bootstrap":
+        manifest = bootstrap_archive(args.root, args.sessions)
+        print(
+            f"BHAVCOPY_ARCHIVE_BOOTSTRAP=VERIFIED sessions={manifest['session_count']} "
+            f"range={manifest['first_session']}..{manifest['latest_session']}"
+        )
+    elif args.command == "build":
         manifest = build_manifest(args.root, args.sessions, args.output)
         print(
             f"BHAVCOPY_ARCHIVE_BUILD=VERIFIED sessions={manifest['session_count']} "
