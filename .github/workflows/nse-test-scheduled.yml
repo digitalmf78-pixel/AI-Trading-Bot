@@ -603,6 +603,10 @@ jobs:
         if: always() && steps.nse_scan.outcome != 'skipped'
         run: python -u sanitize_public_artifacts.py --root outputs
 
+      - name: Enforce 50 MiB individual-file storage limit
+        if: always() && steps.nse_scan.outcome != 'skipped'
+        run: python storage_guard.py --root . --max-mb 50
+
       - name: Upload NSE V8 reports and input templates
         if: always() && steps.nse_scan.outcome != 'skipped' && steps.artifact_redaction.outcome == 'success'
         uses: actions/upload-artifact@v6
