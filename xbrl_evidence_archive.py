@@ -108,6 +108,10 @@ def _load_manifest(archive_dir: Path) -> dict:
         raise ValueError("Unsupported or unverified XBRL archive manifest")
     if not manifest.get("parts") or not manifest.get("files"):
         raise ValueError("XBRL archive manifest has no parts or XML entries")
+    for part in manifest["parts"]:
+        name = part.get("name", "")
+        if not name or Path(name).name != name or not name.startswith("xbrl-evidence-") or not name.endswith(".part"):
+            raise ValueError(f"Unsafe archive part name: {name!r}")
     for item in manifest["files"]:
         _safe_relative(item["path"])
     return manifest
