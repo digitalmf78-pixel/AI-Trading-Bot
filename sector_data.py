@@ -12,7 +12,8 @@ import re
 import time
 from html import unescape
 from html.parser import HTMLParser
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from io import BytesIO, StringIO
 from pathlib import Path
 from typing import Any
@@ -553,6 +554,89 @@ def _history_from_nse_archive(session: requests.Session, asof: pd.Timestamp) -> 
 
     rows = [{"Date": date, "Sector": sector, "Close": close} for (date, sector), close in collected.items()]
     return rows, len(exact_sectors)
+
+
+
+def _history_from_nse_all_indices_snapshot(
+    session: requests.Session,
+    asof: pd.Timestamp,
+    now: datetime | None = None,
+) -> tuple[list[dict[str, Any]], int]:
+    """Use the official NSE current-index API only as a forward-only EOD fallback.
+
+    This is deliberately not a historical backfill. It is allowed only for the
+    current IST trading date after 15:45, and only exact configured index names
+    with positive official last values are accepted.
+    """
+    asof = pd.Timestamp(asof).normalize()
+    now_ist = now.astimezone(ZoneInfo("Asia/Kolkata")) if now is not None else datetime.now(ZoneInfo("Asia/Kolkata"))
+    if asof.date() != now_ist.date():
+        print(
+            f"[SECTOR][NSE_ALL_INDICES] SKIP reason=not_current_IST_date "
+            f"asof={asof.date()} today_ist={now_ist.date()}"
+        )
+        return [], 0
+    if now_ist.hour * 60 + now_ist.minute < 15 * 60 + 45:
+        print(
+            f"[SECTOR][NSE_ALL_INDICES] SKIP reason=before_1545_IST "
+            f"now_ist={now_ist.isoformat()}"
+        )
+        return [], 0
+    try:
+        if not is_trading_session(asof.date()):
+            print(f"[SECTOR][NSE_ALL_INDICES] SKIP reason=not_trading_session date={asof.date()}")
+            return [], 0
+    except CalendarCoverageError as exc:
+        print(f"[SECTOR][NSE_ALL_INDICES] SKIP reason=calendar_coverage date={asof.date()} error={exc}")
+        return [], 0
+
+    url = "https://www.nseindia.com/api/allIndices"
+    try:
+        response = session.get(url, headers=NSE_HEADERS, timeout=20)
+        content_type = response.headers.get("Content-Type", "(missing)")
+        if response.status_code != 200:
+            print(
+                f"[SECTOR][NSE_ALL_INDICES] HTTP_ERROR status={response.status_code} "
+                f"content_type={content_type!r}"
+            )
+            return [], 0
+        payload = response.json()
+    except Exception as exc:
+        print(f"[SECTOR][NSE_ALL_INDICES] REQUEST_OR_JSON_ERROR {type(exc).__name__}: {exc}")
+        return [], 0
+
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, list):
+        print("[SECTOR][NSE_ALL_INDICES] INVALID_SCHEMA: expected JSON object with data list")
+        return [], 0
+
+    index_lookup = {
+        _normalise_index_name(index_name): sector
+        for sector, _files, index_name, _symbol in SECTOR_INDICES
+    }
+    collected: dict[str, float] = {}
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        raw_name = item.get("index") or item.get("indexName") or item.get("name")
+        sector = index_lookup.get(_normalise_index_name(raw_name))
+        if not sector:
+            continue
+        raw_close = item.get("last") or item.get("lastPrice") or item.get("close")
+        close = pd.to_numeric(raw_close, errors="coerce")
+        if pd.isna(close) or float(close) <= 0:
+            continue
+        collected[sector] = float(close)
+
+    rows = [
+        {"Date": asof.strftime("%Y-%m-%d"), "Sector": sector, "Close": close}
+        for sector, close in collected.items()
+    ]
+    print(
+        f"[SECTOR][NSE_ALL_INDICES] exact_date_sectors={len(rows)}/{len(SECTOR_INDICES)} "
+        f"date={asof.date()} source=official_current_snapshot"
+    )
+    return rows, len(rows)
 
 
 def _history_from_niftyindices_api(
@@ -1615,9 +1699,27 @@ def refresh_sector_inputs(asof_date: Any, force: bool = False, candidate_symbols
         print("[SECTOR] No official constituent mappings retrieved; existing map preserved if present")
 
     new_history_rows, sectors_with_asof_new = _history_from_nse_archive(session, asof)
-    # If the daily NSE all-indices archive does not provide exact-date closes,
-    # retry through the official Nifty Indices historical-data service. Merge
-    # only actual dated closes; never fill missing values synthetically.
+    # Forward-only snapshot fallback: never use the current API to backfill an
+    # earlier date or before the official EOD cutoff.
+    if sectors_with_asof_new < len(SECTOR_INDICES):
+        snapshot_rows, snapshot_exact = _history_from_nse_all_indices_snapshot(session, asof)
+        if snapshot_rows:
+            merged_snapshot = {(row["Date"], row["Sector"]): row["Close"] for row in new_history_rows}
+            for row in snapshot_rows:
+                merged_snapshot.setdefault((row["Date"], row["Sector"]), row["Close"])
+            new_history_rows = [
+                {"Date": date, "Sector": sector, "Close": close}
+                for (date, sector), close in merged_snapshot.items()
+            ]
+            sectors_with_asof_new = len({
+                row["Sector"] for row in new_history_rows if row["Date"] == asof.strftime("%Y-%m-%d")
+            })
+            print(
+                f"[SECTOR] NSE current snapshot fallback exact-date sectors="
+                f"{sectors_with_asof_new}/{len(SECTOR_INDICES)} (snapshot reported {snapshot_exact})"
+            )
+    # If official daily archive and current snapshot still lack exact-date closes,
+    # retry the official Nifty Indices historical-data service for remaining gaps.
     if sectors_with_asof_new < len(SECTOR_INDICES):
         exact_date_text = asof.strftime("%Y-%m-%d")
         archive_exact_sectors = {row["Sector"] for row in new_history_rows if row.get("Date") == exact_date_text}
