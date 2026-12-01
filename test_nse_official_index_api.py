@@ -202,3 +202,98 @@ class FakeArchiveSession:
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class FakeNSEAllIndicesResponse:
+    def __init__(self, payload, status_code=200):
+        self._payload = payload
+        self.status_code = status_code
+        self.headers = {"Content-Type": "application/json"}
+
+    def json(self):
+        return self._payload
+
+
+class FakeNSEAllIndicesSession:
+    def __init__(self, response):
+        self.response = response
+        self.calls = []
+
+    def get(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        return self.response
+
+
+class NSEAllIndicesSnapshotFallbackTests(unittest.TestCase):
+    def setUp(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        self.asof = pd.Timestamp("2026-10-19")
+        self.after_cutoff = datetime(2026, 10, 19, 16, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+        self.before_cutoff = datetime(2026, 10, 19, 15, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+
+    def test_accepts_only_exact_tracked_index_names_and_positive_closes(self):
+        session = FakeNSEAllIndicesSession(FakeNSEAllIndicesResponse({"data": [
+            {"index": "NIFTY AUTO", "last": "25000.50"},
+            {"index": "NIFTY OIL & GAS", "last": "12000"},
+            {"index": "NIFTY UNKNOWN", "last": "500"},
+            {"index": "NIFTY IT", "last": "-"},
+        ]}))
+        with patch.object(sector_data, "is_trading_session", return_value=True):
+            rows, exact = sector_data._history_from_nse_all_indices_snapshot(
+                session, self.asof, now=self.after_cutoff
+            )
+        self.assertEqual(exact, 2)
+        self.assertEqual({row["Sector"] for row in rows}, {"Nifty Auto", "Nifty Oil and Gas"})
+        self.assertTrue(all(row["Date"] == "2026-10-19" for row in rows))
+        self.assertEqual(len(session.calls), 1)
+        self.assertEqual(session.calls[0][0], "https://www.nseindia.com/api/allIndices")
+
+    def test_before_eod_cutoff_does_not_request_snapshot(self):
+        session = FakeNSEAllIndicesSession(FakeNSEAllIndicesResponse({"data": []}))
+        rows, exact = sector_data._history_from_nse_all_indices_snapshot(
+            session, self.asof, now=self.before_cutoff
+        )
+        self.assertEqual(rows, [])
+        self.assertEqual(exact, 0)
+        self.assertEqual(session.calls, [])
+
+    def test_prior_date_is_never_backfilled_from_current_snapshot(self):
+        from datetime import timedelta
+        session = FakeNSEAllIndicesSession(FakeNSEAllIndicesResponse({"data": [
+            {"index": "NIFTY AUTO", "last": "25000.50"},
+        ]}))
+        with patch.object(sector_data, "is_trading_session", return_value=True):
+            rows, exact = sector_data._history_from_nse_all_indices_snapshot(
+                session, self.asof - pd.Timedelta(days=1), now=self.after_cutoff
+            )
+        self.assertEqual(rows, [])
+        self.assertEqual(exact, 0)
+        self.assertEqual(session.calls, [])
+
+    def test_non_trading_session_does_not_request_snapshot(self):
+        session = FakeNSEAllIndicesSession(FakeNSEAllIndicesResponse({"data": [
+            {"index": "NIFTY AUTO", "last": "25000.50"},
+        ]}))
+        with patch.object(sector_data, "is_trading_session", return_value=False):
+            rows, exact = sector_data._history_from_nse_all_indices_snapshot(
+                session, self.asof, now=self.after_cutoff
+            )
+        self.assertEqual(rows, [])
+        self.assertEqual(exact, 0)
+        self.assertEqual(session.calls, [])
+
+    def test_invalid_schema_and_http_error_fail_closed(self):
+        for response in (
+            FakeNSEAllIndicesResponse({"unexpected": []}),
+            FakeNSEAllIndicesResponse({"data": []}, status_code=403),
+        ):
+            session = FakeNSEAllIndicesSession(response)
+            with patch.object(sector_data, "is_trading_session", return_value=True):
+                rows, exact = sector_data._history_from_nse_all_indices_snapshot(
+                    session, self.asof, now=self.after_cutoff
+                )
+            self.assertEqual(rows, [])
+            self.assertEqual(exact, 0)
+
+
