@@ -85,3 +85,12 @@ No cleanup was performed during this audit. The 30-day policy is not active for 
 
 - The scheduled/push workflow writes `outputs/xbrl_cache_inventory_report.json` and uploads it as a separate Actions artifact (30-day retention) only when generation succeeded. This artifact is an audit report, not the source-of-truth cache; the underlying cache retention rules remain unchanged.
 - Inventory reports now label filing-index metadata as fresh within 7 days, stale over 7 days, invalid/missing, or future-dated. Stale entries are reported as refresh-on-next-symbol-lookup; the inventory itself remains read-only and never deletes them.
+
+### Diagnostic annual/9M XBRL period-pair metadata
+
+- `xbrl_period_pair_cache.py` writes an atomic `data/cache/xbrl_period_pairs/metadata.json` sidecar when the Q4 CFO candidate-only reconciliation uses a cache XML.
+- It maps each URL-hash XML to the official NSE URL, symbol, filing type, period end, reporting basis, byte count, SHA-256, first-seen/last-used timestamps, and fetch provenance.
+- Existing XML discovered before metadata was introduced is explicitly marked with unknown fetch time; filesystem mtime is not relabeled as fetch time.
+- Corrupt or incompatible metadata fails closed and is not overwritten. URL/filename mismatch, path escape, or changed XML hash is rejected or flagged.
+- The inventory verifies each manifest mapping and reports unmapped XML, manifest entries without a corresponding XML, and hash/size mismatches.
+- This is diagnostic cache metadata only. No TTL or automatic deletion is enabled, and no Fundamental Cache value is promoted or verified by this process.
