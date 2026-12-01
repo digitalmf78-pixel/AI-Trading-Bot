@@ -84,3 +84,4 @@ No cleanup was performed during this audit. The 30-day policy is not active for 
 - CI runs the inventory test suite. No TTL cleanup is enabled by this tool.
 
 - The scheduled/push workflow writes `outputs/xbrl_cache_inventory_report.json` and uploads it as a separate Actions artifact (30-day retention) only when generation succeeded. This artifact is an audit report, not the source-of-truth cache; the underlying cache retention rules remain unchanged.
+- Inventory reports now label filing-index metadata as fresh within 7 days, stale over 7 days, invalid/missing, or future-dated. Stale entries are reported as refresh-on-next-symbol-lookup; the inventory itself remains read-only and never deletes them.
