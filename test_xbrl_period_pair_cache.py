@@ -64,6 +64,25 @@ def test_existing_fetch_timestamp_is_preserved_on_cache_hit(tmp_path):
     assert second["last_used_at_utc"] == later.isoformat()
 
 
+def test_redownload_updates_fetch_timestamp_and_content_hash(tmp_path):
+    root, target = _cache_file(tmp_path)
+    first = record_cache_file(
+        root, target, symbol="AAA", filing_type="annual",
+        official_filing_url=URL, period_end="2026-03-31",
+        reporting_basis="STANDALONE", downloaded_now=True, now=NOW,
+    )
+    later = datetime(2026, 12, 3, 5, 0, tzinfo=timezone.utc)
+    target.write_bytes(b"<xbrl>redownloaded official data</xbrl>")
+    second = record_cache_file(
+        root, target, symbol="AAA", filing_type="annual",
+        official_filing_url=URL, period_end="2026-03-31",
+        reporting_basis="STANDALONE", downloaded_now=True, now=later,
+    )
+    assert second["fetched_at_utc"] == later.isoformat()
+    assert second["fetched_at_utc"] != first["fetched_at_utc"]
+    assert second["sha256"] == hashlib.sha256(target.read_bytes()).hexdigest()
+
+
 def test_corrupt_manifest_fails_closed(tmp_path):
     root, target = _cache_file(tmp_path)
     (root / "metadata.json").write_text("{broken")
