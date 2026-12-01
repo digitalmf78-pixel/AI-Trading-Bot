@@ -239,7 +239,9 @@ class NSEAllIndicesSnapshotFallbackTests(unittest.TestCase):
             {"index": "NIFTY UNKNOWN", "last": "500"},
             {"index": "NIFTY IT", "last": "-"},
         ]}))
-        with patch.object(sector_data, "is_trading_session", return_value=True):
+        with patch.object(sector_data, "is_trading_session", return_value=True), patch.object(
+            sector_data, "_warm_nse_session"
+        ):
             rows, exact = sector_data._history_from_nse_all_indices_snapshot(
                 session, self.asof, now=self.after_cutoff
             )
@@ -289,7 +291,9 @@ class NSEAllIndicesSnapshotFallbackTests(unittest.TestCase):
             FakeNSEAllIndicesResponse({"data": []}, status_code=403),
         ):
             session = FakeNSEAllIndicesSession(response)
-            with patch.object(sector_data, "is_trading_session", return_value=True):
+            with patch.object(sector_data, "is_trading_session", return_value=True), patch.object(
+                sector_data, "_warm_nse_session"
+            ):
                 rows, exact = sector_data._history_from_nse_all_indices_snapshot(
                     session, self.asof, now=self.after_cutoff
                 )
