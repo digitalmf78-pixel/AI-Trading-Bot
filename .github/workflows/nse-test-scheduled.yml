@@ -28,6 +28,8 @@ on:
       - "nse_shareholding.py"
       - "shareholding_xbrl_cache.py"
       - "test_shareholding_xbrl_cache.py"
+      - "shareholding_cache_archive.py"
+      - "test_shareholding_cache_archive.py"
       - "test_nse_shareholding.py"
       - "nse_xbrl_fetch.py"
       - "nse_xbrl_ytd_cashflow_reconciliation.py"
@@ -142,8 +144,8 @@ jobs:
       - name: Test read-only XBRL cache inventory and metadata
         run: |
           set -euo pipefail
-          python -m py_compile xbrl_cache_inventory.py xbrl_period_pair_cache.py nse_xbrl_ytd_cashflow_reconciliation.py shareholding_xbrl_cache.py nse_shareholding.py
-          python -m pytest -q test_xbrl_cache_inventory.py test_xbrl_period_pair_cache.py test_nse_xbrl_ytd_cashflow_reconciliation.py test_shareholding_xbrl_cache.py test_nse_shareholding.py
+          python -m py_compile xbrl_cache_inventory.py xbrl_period_pair_cache.py nse_xbrl_ytd_cashflow_reconciliation.py shareholding_xbrl_cache.py shareholding_cache_archive.py nse_shareholding.py
+          python -m pytest -q test_xbrl_cache_inventory.py test_xbrl_period_pair_cache.py test_nse_xbrl_ytd_cashflow_reconciliation.py test_shareholding_xbrl_cache.py test_shareholding_cache_archive.py test_nse_shareholding.py
 
       - name: Generate read-only XBRL cache inventory report
         run: |
@@ -185,6 +187,23 @@ jobs:
             echo "XBRL_EVIDENCE_ARCHIVE=NOT_YET_CREATED; existing Actions cache remains the migration source."
           fi
           python xbrl_evidence_archive.py audit-evidence --repo-root . --evidence data/inputs/fundamental_metric_verification_evidence.csv
+          python -c "from shareholding_xbrl_cache import verify_shareholding_cache; print(verify_shareholding_cache('data/cache/shareholding_xbrl'))"
+
+      - name: Restore durable shareholding XBRL cache archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="shareholding-xbrl-cache"
+          mkdir -p /tmp/shareholding-cache-archive data/cache/shareholding_xbrl
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release download "$TAG" --pattern 'shareholding-cache-*.part' --pattern 'shareholding_cache_archive_manifest.json' --dir /tmp/shareholding-cache-archive --clobber
+            python shareholding_cache_archive.py verify --archive-dir /tmp/shareholding-cache-archive
+            python shareholding_cache_archive.py restore --archive-dir /tmp/shareholding-cache-archive --destination data/cache/shareholding_xbrl
+            echo "SHAREHOLDING_CACHE_ARCHIVE=RESTORED_AND_VERIFIED"
+          else
+            echo "SHAREHOLDING_CACHE_ARCHIVE=NOT_YET_CREATED; Actions cache remains migration source."
+          fi
           python -c "from shareholding_xbrl_cache import verify_shareholding_cache; print(verify_shareholding_cache('data/cache/shareholding_xbrl'))"
 
       - name: Verify restored durable Bhavcopy archive
@@ -724,6 +743,33 @@ jobs:
           echo "XBRL_EVIDENCE_RELEASE_READBACK=PASS"
           echo "XBRL_EVIDENCE_SOURCE_CACHE_PRUNED=False"
 
+      - name: Publish and remotely verify durable shareholding XBRL cache archive
+        if: success() && steps.nse_scan.outcome == 'success' && github.event.schedule != '30 2 * * 1-5' && inputs.scan_mode != 'PREMARKET'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="shareholding-xbrl-cache"
+          OUT="/tmp/shareholding-cache-build"
+          rm -rf "$OUT"
+          if ! find data/cache/shareholding_xbrl -type f -print -quit 2>/dev/null | grep -q .; then
+            echo "SHAREHOLDING_CACHE_ARCHIVE=NO_FILES_TO_PUBLISH; existing release is unchanged."
+            exit 0
+          fi
+          python shareholding_cache_archive.py build --root data/cache/shareholding_xbrl --output "$OUT" --part-mb 40
+          python shareholding_cache_archive.py verify --archive-dir "$OUT"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Official NSE shareholding XBRL cache" --notes "Hash-verified archive of the complete NSE shareholding cache, including filing-index JSON, XBRL XML and metadata sidecars. Original relative paths are preserved. Archive parts are below 50 MiB. Source cache is not pruned."
+          fi
+          for asset in "$OUT"/shareholding-cache-*.part; do
+            gh release upload "$TAG" "$asset" --clobber
+          done
+          gh release upload "$TAG" "$OUT/shareholding_cache_archive_manifest.json" --clobber
+          mkdir -p /tmp/shareholding-cache-readback
+          gh release download "$TAG" --pattern 'shareholding-cache-*.part' --pattern 'shareholding_cache_archive_manifest.json' --dir /tmp/shareholding-cache-readback --clobber
+          python shareholding_cache_archive.py verify --archive-dir /tmp/shareholding-cache-readback
+          echo "SHAREHOLDING_CACHE_RELEASE_READBACK=PASS"
+          echo "SHAREHOLDING_CACHE_SOURCE_PRUNED=False"
       - name: Redact account-derived position sizing from public report artifacts
         id: artifact_redaction
         if: always() && steps.nse_scan.outcome != 'skipped'
