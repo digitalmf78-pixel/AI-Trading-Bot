@@ -107,12 +107,21 @@ def inventory_caches(
             latest = payload.get("latest_filing") if isinstance(payload.get("latest_filing"), dict) else {}
             url = str(latest.get("xbrl", "") or "")
             digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:20] if url else ""
+            checked_age = _age_days(checked, current)
+            freshness = (
+                "MISSING_OR_INVALID_TIMESTAMP" if checked is None
+                else "FUTURE_TIMESTAMP" if checked_age is not None and checked_age < 0
+                else "STALE_OVER_7_DAYS" if checked_age is not None and checked_age >= 7
+                else "FRESH_WITHIN_7_DAYS"
+            )
             record.update({
                 "metadata_status": "VALID_JSON",
                 "symbol": str(payload.get("symbol", path.stem)),
                 "status": str(payload.get("status", "")),
                 "checked_at_utc": checked.isoformat() if checked else "",
-                "checked_age_days": _age_days(checked, current),
+                "checked_age_days": checked_age,
+                "metadata_freshness": freshness,
+                "refresh_behavior": "REFRESH_ON_NEXT_SYMBOL_LOOKUP" if freshness == "STALE_OVER_7_DAYS" else "NORMAL_LOOKUP_CACHE_POLICY",
                 "latest_period_end": str(latest.get("period_end", "")),
                 "latest_filing_url_present": bool(url),
                 "latest_xml_expected_filename": f"{digest}.xml" if digest else "",
@@ -163,6 +172,14 @@ def inventory_caches(
             "total_bytes": sum(int(item["bytes"]) for item in records),
             "total_mib": round(sum(int(item["bytes"]) for item in records) / (1024 * 1024), 3),
         }
+        if name == "shareholding_filing_index":
+            summaries[name]["stale_over_7_days"] = sum(
+                item.get("metadata_freshness") == "STALE_OVER_7_DAYS" for item in records
+            )
+            summaries[name]["invalid_or_future_timestamps"] = sum(
+                item.get("metadata_freshness") in {"MISSING_OR_INVALID_TIMESTAMP", "FUTURE_TIMESTAMP"}
+                for item in records
+            )
     return {
         "schema_version": 1,
         "observed_at_utc": current.isoformat(),
