@@ -181,7 +181,7 @@ def test_fetches_official_nse_index_and_caches_latest_xbrl(tmp_path):
         now=now,
     )
 
-    assert first["provider"]["status"] == "DATA_FOUND"
+    assert first["provider"]["status"] == "DATA_FOUND", first["provider"]
     assert first["metrics"]["PromoterHoldingPct"] == 55.0
     assert first["metrics"]["FIIHoldingPct"] == 10.0
     assert first["metric_periods"]["PromoterHoldingPct"] == "2026-09-30"
