@@ -139,8 +139,8 @@ jobs:
       - name: Test read-only XBRL cache inventory and metadata
         run: |
           set -euo pipefail
-          python -m py_compile xbrl_cache_inventory.py xbrl_period_pair_cache.py nse_xbrl_ytd_cashflow_reconciliation.py
-          python -m pytest -q test_xbrl_cache_inventory.py test_xbrl_period_pair_cache.py test_nse_xbrl_ytd_cashflow_reconciliation.py
+          python -m py_compile xbrl_cache_inventory.py xbrl_period_pair_cache.py nse_xbrl_ytd_cashflow_reconciliation.py shareholding_xbrl_cache.py nse_shareholding.py
+          python -m pytest -q test_xbrl_cache_inventory.py test_xbrl_period_pair_cache.py test_nse_xbrl_ytd_cashflow_reconciliation.py test_shareholding_xbrl_cache.py test_nse_shareholding.py
 
       - name: Generate read-only XBRL cache inventory report
         run: |
@@ -182,6 +182,7 @@ jobs:
             echo "XBRL_EVIDENCE_ARCHIVE=NOT_YET_CREATED; existing Actions cache remains the migration source."
           fi
           python xbrl_evidence_archive.py audit-evidence --repo-root . --evidence data/inputs/fundamental_metric_verification_evidence.csv
+          python -c "from shareholding_xbrl_cache import verify_shareholding_cache; print(verify_shareholding_cache('data/cache/shareholding_xbrl'))"
 
       - name: Verify restored durable Bhavcopy archive
         run: |
