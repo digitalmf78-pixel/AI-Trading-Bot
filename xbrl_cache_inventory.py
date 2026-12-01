@@ -104,6 +104,11 @@ def inventory_caches(
                 "bytes": period_metadata_path.stat().st_size,
                 "sha256": _sha256(period_metadata_path),
                 "updated_at_utc": str(payload.get("updated_at_utc", "")),
+                "manifest_entry_count": len(period_metadata),
+                "manifest_entries_without_xml": sum(
+                    str(name) not in {path.name for path in period_files}
+                    for name in period_metadata
+                ),
             })
         except (OSError, UnicodeError, json.JSONDecodeError, ValueError, TypeError):
             period_metadata_report["status"] = "CORRUPT_OR_INVALID"
