@@ -22,6 +22,8 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from shareholding_xbrl_cache import record_shareholding_xml
+
 NSE_HOME = "https://www.nseindia.com/"
 NSE_SHAREHOLDING_PAGE = "https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern/"
 NSE_SHAREHOLDING_API = "https://www.nseindia.com/api/corporate-share-holdings-master"
@@ -458,6 +460,7 @@ def fetch_nse_shareholding_metrics(
     xml_dir.mkdir(parents=True, exist_ok=True)
     xml_path = xml_dir / f"{digest}.xml"
     xbrl_cache_status = "REUSED_CACHE"
+    downloaded_now = False
     try:
         if not xml_path.is_file() or xml_path.stat().st_size < 100:
             fetcher = xbrl_fetcher
@@ -466,6 +469,11 @@ def fetch_nse_shareholding_metrics(
                 fetcher = fetch_official_xbrl_xml
             fetcher(filing_url, xml_path, attempts=2)
             xbrl_cache_status = "DOWNLOADED"
+            downloaded_now = True
+        record_shareholding_xml(
+            cache_dir, xml_path, symbol=symbol, official_filing_url=filing_url,
+            period_end=period_end, downloaded_now=downloaded_now, now=now,
+        )
         parsed = parse_shareholding_xbrl(
             xml_path.read_bytes(), expected_period_end=period_end,
         )
