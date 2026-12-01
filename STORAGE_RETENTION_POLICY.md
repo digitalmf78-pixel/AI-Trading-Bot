@@ -104,3 +104,12 @@ No cleanup was performed during this audit. The 30-day policy is not active for 
 - Corrupt or incompatible metadata fails closed and is not overwritten. URL/filename mismatch, path escape, or changed XML hash is rejected or flagged.
 - The inventory verifies each manifest mapping and reports unmapped XML, manifest entries without a corresponding XML, and hash/size mismatches.
 - This is diagnostic cache metadata only. No TTL or automatic deletion is enabled, and no Fundamental Cache value is promoted or verified by this process.
+
+
+### Durable shareholding cache archive
+
+- `shareholding_cache_archive.py` archives every regular file under `data/cache/shareholding_xbrl/`, including `filing_index/*.json`, `xbrl/*.xml`, and the XBRL metadata sidecar. It preserves relative paths and records each file's byte size and SHA-256, plus the compressed archive and part hashes.
+- Archive parts are capped at 40 MiB. Symlinks, path traversal, missing/corrupt parts, changed file hashes, and empty source caches are rejected.
+- The NSE workflow restores and verifies the `shareholding-xbrl-cache` GitHub Release before the scan when it exists. After a successful EOD scan, it builds the archive, uploads the parts and manifest, downloads them again, and verifies the read-back.
+- Source cache files are never pruned by this process. GitHub Actions cache remains an acceleration/migration source, not the durable source of truth.
+- A passing unit test does not prove the live NSE provider returned XML. The current verified inventory showed 79 filing-index JSON files but 0 cached shareholding XML files; the first non-empty archive will preserve the files actually present at publication time. No XML evidence should be claimed until the inventory confirms it.
