@@ -65,6 +65,16 @@ The following cache paths were reviewed against their current readers and writer
 | `data/cache/shareholding_xbrl/filing_index/` | Per-symbol JSON filing-index cache. `nse_shareholding.py` reuses a valid entry for up to 7 days, then refreshes it from the official NSE endpoint. | Treat as refreshable metadata, but do not prune automatically yet. Corrupt/stale entries are already bypassed and refreshed when the provider is available; outages can still prevent refresh. A future cleanup must preserve the latest known filing index for offline fallback or explicitly accept that limitation. |
 | `data/cache/shareholding_xbrl/xbrl/` | Official NSE shareholding XML stored by a hash of the filing URL. Reused on later calls and parsed to produce shareholding metrics. | Preserve. The URL-to-hash mapping is not separately indexed, older filing URLs may no longer appear in the latest filing index, and no durable evidence manifest currently guarantees re-fetchability. Do not apply a blanket 30-day TTL. |
 
+### Shareholding XBRL metadata provenance
+
+- `shareholding_xbrl_cache.py` writes an atomic `data/cache/shareholding_xbrl/xbrl/metadata.json` sidecar after an official shareholding XML is downloaded or reused.
+- Each URL-hash XML entry records the exact official NSE URL, symbol, filing period, byte count, SHA-256, first-seen, fetched-at, last-used timestamps, and fetch provenance.
+- Only HTTPS URLs on `nsearchives.nseindia.in` are accepted, and the XML filename must match the URL hash.
+- Cache hits preserve the original fetched-at timestamp; existing XML with no known download time remains explicitly unknown rather than using filesystem mtime.
+- Corrupt/incompatible metadata fails closed. Verification reports legacy XML files that have no metadata mapping; these are retained and must be reviewed or mapped only when their actual source URL is known.
+- The NSE workflow runs metadata verification and unit tests. This is provenance tracking only: no TTL, deletion, or pruning is enabled.
+- The shareholding cache still requires a separate durable archive/remote read-back step before it can be treated as protected from Actions cache eviction.
+
 ### Conditions before enabling TTL for these paths
 
 1. Add an atomic URL-to-file metadata index with original official URL, symbol, filing period, fetched-at timestamp, file size, and SHA-256; never derive source identity from the hash filename alone.
