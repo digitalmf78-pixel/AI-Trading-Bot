@@ -153,6 +153,15 @@ jobs:
               print(f"{name}: files={summary['file_count']} bytes={summary['total_bytes']} MiB={summary['total_mib']}")
           PY
 
+      - name: Upload read-only XBRL cache inventory report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: xbrl-cache-inventory-${{ github.run_id }}
+          path: outputs/xbrl_cache_inventory_report.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Restore durable XBRL evidence archive
         env:
           GH_TOKEN: ${{ github.token }}
