@@ -80,18 +80,71 @@ def inventory_caches(
     current = _utc_now(now)
     period_root = root / PERIOD_PAIRS
     share_root = root / SHAREHOLDING
-    period_files = _files(period_root)
+    period_files = [path for path in _files(period_root) if path.name != "metadata.json"]
     index_root = share_root / "filing_index"
     xml_root = share_root / "xbrl"
+
+    period_metadata_path = period_root / "metadata.json"
+    period_metadata_report: dict[str, Any] = {
+        "exists": period_metadata_path.is_file(),
+        "status": "MISSING",
+        "mapped_file_count": 0,
+        "hash_or_size_mismatch_count": 0,
+        "unmapped_xml_count": 0,
+    }
+    period_metadata: dict[str, Any] = {}
+    if period_metadata_path.is_file():
+        try:
+            payload = json.loads(period_metadata_path.read_text(encoding="utf-8"))
+            if not isinstance(payload, dict) or payload.get("schema_version") != 1 or not isinstance(payload.get("files"), dict):
+                raise ValueError("invalid metadata manifest schema")
+            period_metadata = payload["files"]
+            period_metadata_report.update({
+                "status": "VALID",
+                "bytes": period_metadata_path.stat().st_size,
+                "sha256": _sha256(period_metadata_path),
+                "updated_at_utc": str(payload.get("updated_at_utc", "")),
+            })
+        except (OSError, UnicodeError, json.JSONDecodeError, ValueError, TypeError):
+            period_metadata_report["status"] = "CORRUPT_OR_INVALID"
 
     period_records = []
     for path in period_files:
         record = _file_record(path, root, current)
+        mapped = period_metadata.get(path.name) if period_metadata_report["status"] == "VALID" else None
+        if isinstance(mapped, dict):
+            url = str(mapped.get("official_filing_url", ""))
+            expected_name = hashlib.sha256(url.encode("utf-8")).hexdigest()[:16] + ".xml" if url.startswith("https://nsearchives.nseindia.in/") else ""
+            valid_mapping = (
+                expected_name == path.name
+                and mapped.get("sha256") == record["sha256"]
+                and mapped.get("bytes") == record["bytes"]
+            )
+            if valid_mapping:
+                record.update({
+                    "url_mapping": "VERIFIED_MANIFEST",
+                    "symbol": str(mapped.get("symbol", "")),
+                    "filing_type": str(mapped.get("filing_type", "")),
+                    "official_filing_url": url,
+                    "period_end": str(mapped.get("period_end", "")),
+                    "reporting_basis": str(mapped.get("reporting_basis", "")),
+                    "first_seen_at_utc": str(mapped.get("first_seen_at_utc", "")),
+                    "fetched_at_utc": str(mapped.get("fetched_at_utc", "")),
+                    "last_used_at_utc": str(mapped.get("last_used_at_utc", "")),
+                    "fetch_time_known": bool(mapped.get("fetch_time_known", False)),
+                    "provenance": str(mapped.get("provenance", "")),
+                })
+                period_metadata_report["mapped_file_count"] += 1
+            else:
+                record["url_mapping"] = "MANIFEST_HASH_OR_IDENTITY_MISMATCH"
+                period_metadata_report["hash_or_size_mismatch_count"] += 1
+        else:
+            record["url_mapping"] = "NOT_RECORDED"
+            period_metadata_report["unmapped_xml_count"] += 1
         record.update({
             "cache_class": "diagnostic_annual_9m_pair",
             "retention_decision": "KEEP_NO_TTL",
             "age_source": "filesystem_mtime_hint_only",
-            "url_mapping": "NOT_STORED_IN_CACHE_METADATA",
         })
         period_records.append(record)
 
@@ -190,6 +243,7 @@ def inventory_caches(
         "summaries": summaries,
         "orphan_shareholding_index_entries_without_xml": len(orphan_indexes),
         "files": groups,
+        "xbrl_period_pairs_metadata_manifest": period_metadata_report,
         "safety_notes": [
             "No files were deleted, moved, renamed, or refreshed.",
             "xbrl_period_pairs mtime is an age hint only; it is not proof of safe expiry.",
