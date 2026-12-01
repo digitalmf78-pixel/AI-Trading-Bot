@@ -51,7 +51,9 @@ on:
       - "xbrl_evidence_archive.py"
       - "test_xbrl_evidence_archive.py"
       - "xbrl_cache_inventory.py"
+      - "xbrl_period_pair_cache.py"
       - "test_xbrl_cache_inventory.py"
+      - "test_xbrl_period_pair_cache.py"
   schedule:
     # 16:40 UTC = 22:10 IST: EOD scan after NSE data is usually available.
     - cron: "40 16 * * 1-5"
@@ -132,11 +134,11 @@ jobs:
           python -m py_compile xbrl_evidence_archive.py
           python -m pytest -q test_xbrl_evidence_archive.py
 
-      - name: Test read-only XBRL cache inventory
+      - name: Test read-only XBRL cache inventory and metadata
         run: |
           set -euo pipefail
-          python -m py_compile xbrl_cache_inventory.py
-          python -m pytest -q test_xbrl_cache_inventory.py
+          python -m py_compile xbrl_cache_inventory.py xbrl_period_pair_cache.py nse_xbrl_ytd_cashflow_reconciliation.py
+          python -m pytest -q test_xbrl_cache_inventory.py test_xbrl_period_pair_cache.py test_nse_xbrl_ytd_cashflow_reconciliation.py
 
       - name: Generate read-only XBRL cache inventory report
         run: |
