@@ -92,7 +92,7 @@ def record_shareholding_xml(
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             json.dump(payload, stream, indent=2, sort_keys=True)
-            stream.write("\\n")
+            stream.write(chr(10))
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temp_name, manifest_path)
@@ -118,4 +118,4 @@ def verify_shareholding_cache(cache_root: str | Path) -> dict:
         if not path.is_file() or path.stat().st_size != item.get("bytes") or sha256_file(path) != item.get("sha256"):
             raise ValueError(f"Shareholding XML hash/size mismatch: {name}")
         checked += 1
-    return {"status": "VERIFIED", "mapped_xml_files": checked, "manifest_entries": len(payload["files"])}
+    actual_xml = {p.name for p in xml_dir.glob("*.xml") if p.is_file()}\n    unmapped = sorted(actual_xml - set(payload["files"]))\n    return {"status": "VERIFIED", "mapped_xml_files": checked, "manifest_entries": len(payload["files"]), "unmapped_xml_files": len(unmapped), "unmapped_filenames": unmapped}
