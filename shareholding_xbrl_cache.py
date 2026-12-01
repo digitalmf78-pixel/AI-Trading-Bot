@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 SCHEMA_VERSION = 1
 MANIFEST_NAME = "metadata.json"
-ALLOWED_HOST = "nsearchives.nseindia.in"
+ALLOWED_HOSTS = {"nsearchives.nseindia.in", "nsearchives.nseindia.com"}
 
 
 def sha256_file(path: Path) -> str:
@@ -58,7 +58,7 @@ def record_shareholding_xml(
     if rel.parent != Path("xbrl") or path.suffix.lower() != ".xml":
         raise ValueError("Shareholding XML must be directly inside the xbrl cache directory")
     parsed = urlparse(official_filing_url)
-    if parsed.scheme != "https" or parsed.hostname != ALLOWED_HOST:
+    if parsed.scheme != "https" or (parsed.hostname or "").lower() not in ALLOWED_HOSTS:
         raise ValueError("Only official NSE XBRL archive URLs are accepted")
     expected = hashlib.sha256(official_filing_url.encode("utf-8")).hexdigest()[:20] + ".xml"
     if path.name != expected:
@@ -112,7 +112,7 @@ def verify_shareholding_cache(cache_root: str | Path) -> dict:
         if Path(name).name != name or not name.endswith(".xml"):
             raise ValueError(f"Unsafe shareholding XML metadata filename: {name!r}")
         url = str(item.get("official_filing_url", ""))
-        if urlparse(url).hostname != ALLOWED_HOST or hashlib.sha256(url.encode()).hexdigest()[:20] + ".xml" != name:
+        if (urlparse(url).hostname or "").lower() not in ALLOWED_HOSTS or hashlib.sha256(url.encode()).hexdigest()[:20] + ".xml" != name:
             raise ValueError(f"Shareholding URL identity mismatch: {name}")
         path = xml_dir / name
         if not path.is_file() or path.stat().st_size != item.get("bytes") or sha256_file(path) != item.get("sha256"):
