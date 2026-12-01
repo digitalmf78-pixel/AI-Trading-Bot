@@ -118,4 +118,12 @@ def verify_shareholding_cache(cache_root: str | Path) -> dict:
         if not path.is_file() or path.stat().st_size != item.get("bytes") or sha256_file(path) != item.get("sha256"):
             raise ValueError(f"Shareholding XML hash/size mismatch: {name}")
         checked += 1
-    actual_xml = {p.name for p in xml_dir.glob("*.xml") if p.is_file()}\n    unmapped = sorted(actual_xml - set(payload["files"]))\n    return {"status": "VERIFIED", "mapped_xml_files": checked, "manifest_entries": len(payload["files"]), "unmapped_xml_files": len(unmapped), "unmapped_filenames": unmapped}
+    actual_xml = {p.name for p in xml_dir.glob("*.xml") if p.is_file()}
+    unmapped = sorted(actual_xml - set(payload["files"]))
+    return {
+        "status": "VERIFIED",
+        "mapped_xml_files": checked,
+        "manifest_entries": len(payload["files"]),
+        "unmapped_xml_files": len(unmapped),
+        "unmapped_filenames": unmapped,
+    }
