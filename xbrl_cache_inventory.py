@@ -198,6 +198,8 @@ def inventory_caches(
     xml_records = []
     referenced_digests: set[str] = set()
     for path in _files(xml_root):
+        if path.name == "metadata.json":
+            continue
         record = _file_record(path, root, current)
         digest = path.stem
         matches = index_by_digest.get(digest, [])
