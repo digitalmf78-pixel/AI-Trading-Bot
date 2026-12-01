@@ -82,3 +82,5 @@ No cleanup was performed during this audit. The 30-day policy is not active for 
 - Shareholding XML not referenced by the current index is flagged as a possible older filing and retained. Corrupt/missing index metadata is flagged for review and retained.
 - Optional JSON report output must be outside both inventoried cache roots.
 - CI runs the inventory test suite. No TTL cleanup is enabled by this tool.
+
+- The scheduled/push workflow writes `outputs/xbrl_cache_inventory_report.json` and uploads it as a separate Actions artifact (30-day retention) only when generation succeeded. This artifact is an audit report, not the source-of-truth cache; the underlying cache retention rules remain unchanged.
