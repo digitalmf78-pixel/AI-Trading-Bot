@@ -74,7 +74,7 @@ def record_cache_file(
     if existing and existing.get("official_filing_url") != official_filing_url:
         raise RuntimeError("Cache filename is already mapped to a different official filing URL")
     first_seen = existing.get("first_seen_at_utc") or now_text
-    fetched_at = existing.get("fetched_at_utc") or (now_text if downloaded_now else "")
+    fetched_at = now_text if downloaded_now else (existing.get("fetched_at_utc") or "")
     record = {
         "filename": target.name,
         "symbol": str(symbol),
