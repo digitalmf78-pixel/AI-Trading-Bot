@@ -154,7 +154,7 @@ jobs:
           PY
 
       - name: Upload read-only XBRL cache inventory report
-        if: always()
+        if: always() && hashFiles('outputs/xbrl_cache_inventory_report.json') != ''
         uses: actions/upload-artifact@v6
         with:
           name: xbrl-cache-inventory-${{ github.run_id }}
