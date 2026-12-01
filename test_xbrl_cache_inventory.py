@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from xbrl_cache_inventory import inventory_caches, main
+from xbrl_period_pair_cache import record_cache_file
 
 
 def _write_index(root: Path, symbol: str, url: str, checked_at: str):
@@ -46,6 +47,32 @@ def test_inventory_is_read_only_and_maps_current_shareholding_xml(tmp_path):
     assert report["files"]["shareholding_xbrl"][0]["referenced_by_current_index"] is True
     assert report["files"]["shareholding_filing_index"][0]["checked_age_days"] == 1.0
     assert {p: p.read_bytes() for p in before} == before
+
+
+def test_period_pair_manifest_mapping_is_hash_verified(tmp_path):
+    import hashlib
+
+    url = "https://nsearchives.nseindia.in/corporate/xbrl/annual-AAA.xml"
+    cache = tmp_path / "data/cache/xbrl_period_pairs"
+    cache.mkdir(parents=True, exist_ok=True)
+    target = cache / (hashlib.sha256(url.encode()).hexdigest()[:16] + ".xml")
+    target.write_bytes(b"<xbrl>period pair data</xbrl>")
+    record_cache_file(
+        cache, target, symbol="AAA", filing_type="annual",
+        official_filing_url=url, period_end="2026-03-31",
+        reporting_basis="STANDALONE", downloaded_now=True,
+        now=datetime(2026, 11, 30, 12, tzinfo=timezone.utc),
+    )
+
+    report = inventory_caches(tmp_path)
+    record = report["files"]["xbrl_period_pairs"][0]
+    manifest = report["xbrl_period_pairs_metadata_manifest"]
+    assert record["url_mapping"] == "VERIFIED_MANIFEST"
+    assert record["symbol"] == "AAA"
+    assert record["fetch_time_known"] is True
+    assert manifest["status"] == "VALID"
+    assert manifest["mapped_file_count"] == 1
+    assert manifest["hash_or_size_mismatch_count"] == 0
 
 
 def test_stale_filing_index_is_flagged_but_not_deleted(tmp_path):
