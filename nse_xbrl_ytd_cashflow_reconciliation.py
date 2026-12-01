@@ -19,6 +19,7 @@ import pandas as pd
 
 from nse_xbrl_fetch import fetch_official_xbrl_xml
 from nse_xbrl_statement_reconciliation import inspect_statement
+from xbrl_period_pair_cache import record_cache_file
 
 CFO_TAG = "CashFlowsFromUsedInOperatingActivities"
 ALLOWED_HOST = "nsearchives.nseindia.in"
@@ -310,10 +311,20 @@ def run_audit(metrics_path: str | Path, filings_path: str | Path, output_dir: st
         ):
             target = cache / f"{hashlib.sha256(url.encode('utf-8')).hexdigest()[:16]}.xml"
             try:
-                if not target.exists():
+                downloaded_now = not target.exists()
+                if downloaded_now:
                     downloader(url, target)
                     if pause_seconds > 0:
                         time.sleep(pause_seconds)
+                record_cache_file(
+                    cache, target,
+                    symbol=str(pair["Symbol"]),
+                    filing_type=key,
+                    official_filing_url=url,
+                    period_end=str(_expected_period),
+                    reporting_basis=str(_expected_basis),
+                    downloaded_now=downloaded_now,
+                )
                 statement = inspect_statement(
                     target, symbol=pair["Symbol"], official_filing_url=url,
                     publication_date=pair["AnnualPublicationDate"] if key == "annual" else pair["NineMonthPublicationDate"],
