@@ -48,6 +48,25 @@ def test_inventory_is_read_only_and_maps_current_shareholding_xml(tmp_path):
     assert {p: p.read_bytes() for p in before} == before
 
 
+def test_stale_filing_index_is_flagged_but_not_deleted(tmp_path):
+    now = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
+    _write_index(
+        tmp_path,
+        "STALE",
+        "https://nsearchives.nseindia.com/corporate/xbrl/SHP_STALE.xml",
+        "2026-11-20T12:00:00+00:00",
+    )
+    report = inventory_caches(tmp_path, now=now)
+    record = report["files"]["shareholding_filing_index"][0]
+    summary = report["summaries"]["shareholding_filing_index"]
+
+    assert record["metadata_freshness"] == "STALE_OVER_7_DAYS"
+    assert record["refresh_behavior"] == "REFRESH_ON_NEXT_SYMBOL_LOOKUP"
+    assert record["retention_decision"] == "KEEP_NO_AUTOMATIC_PRUNE"
+    assert summary["stale_over_7_days"] == 1
+    assert report["deletion_performed"] is False
+
+
 def test_unmapped_shareholding_xml_is_preserved_and_flagged(tmp_path):
     xml = tmp_path / "data/cache/shareholding_xbrl/xbrl" / "old-filing.xml"
     xml.parent.mkdir(parents=True, exist_ok=True)
