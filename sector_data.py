@@ -590,6 +590,9 @@ def _history_from_nse_all_indices_snapshot(
         print(f"[SECTOR][NSE_ALL_INDICES] SKIP reason=calendar_coverage date={asof.date()} error={exc}")
         return [], 0
 
+    # The NSE JSON API is cookie/session protected; warm the same session
+    # before the single bounded snapshot request.
+    _warm_nse_session(session)
     url = "https://www.nseindia.com/api/allIndices"
     try:
         response = session.get(url, headers=NSE_HEADERS, timeout=20)
