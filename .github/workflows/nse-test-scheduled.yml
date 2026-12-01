@@ -26,6 +26,8 @@ on:
       - "fundamental_data_provider.py"
       - "free_fundamental_sources.py"
       - "nse_shareholding.py"
+      - "shareholding_xbrl_cache.py"
+      - "test_shareholding_xbrl_cache.py"
       - "nse_xbrl_fetch.py"
       - "nse_xbrl_ytd_cashflow_reconciliation.py"
       - "test_nse_xbrl_ytd_cashflow_reconciliation.py"
