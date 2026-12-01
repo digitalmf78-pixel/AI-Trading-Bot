@@ -75,6 +75,30 @@ def test_period_pair_manifest_mapping_is_hash_verified(tmp_path):
     assert manifest["hash_or_size_mismatch_count"] == 0
 
 
+def test_period_pair_manifest_hash_mismatch_is_flagged_and_retained(tmp_path):
+    import hashlib
+
+    url = "https://nsearchives.nseindia.in/corporate/xbrl/annual-BBB.xml"
+    cache = tmp_path / "data/cache/xbrl_period_pairs"
+    cache.mkdir(parents=True, exist_ok=True)
+    target = cache / (hashlib.sha256(url.encode()).hexdigest()[:16] + ".xml")
+    target.write_bytes(b"<xbrl>original</xbrl>")
+    record_cache_file(
+        cache, target, symbol="BBB", filing_type="annual",
+        official_filing_url=url, period_end="2026-03-31",
+        reporting_basis="STANDALONE", downloaded_now=True,
+    )
+    target.write_bytes(b"<xbrl>tampered</xbrl>")
+
+    report = inventory_caches(tmp_path)
+    record = report["files"]["xbrl_period_pairs"][0]
+    manifest = report["xbrl_period_pairs_metadata_manifest"]
+    assert record["url_mapping"] == "MANIFEST_HASH_OR_IDENTITY_MISMATCH"
+    assert record["retention_decision"] == "KEEP_NO_TTL"
+    assert manifest["hash_or_size_mismatch_count"] == 1
+    assert target.exists()
+
+
 def test_stale_filing_index_is_flagged_but_not_deleted(tmp_path):
     now = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
     _write_index(
