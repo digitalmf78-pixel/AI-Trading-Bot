@@ -1699,6 +1699,7 @@ def refresh_sector_inputs(asof_date: Any, force: bool = False, candidate_symbols
         print("[SECTOR] No official constituent mappings retrieved; existing map preserved if present")
 
     new_history_rows, sectors_with_asof_new = _history_from_nse_archive(session, asof)
+    archive_exact_count = sectors_with_asof_new
     # Forward-only snapshot fallback: never use the current API to backfill an
     # earlier date or before the official EOD cutoff.
     if sectors_with_asof_new < len(SECTOR_INDICES):
@@ -1761,14 +1762,19 @@ def refresh_sector_inputs(asof_date: Any, force: bool = False, candidate_symbols
     history_success = len({r["Sector"] for r in new_history_rows if r["Date"] == asof.strftime("%Y-%m-%d")})
     targeted_count = len(targeted_mappings)
     print(f"[SECTOR] Mapping rows: {len(map_frame)}; constituent feeds: {successful_maps}/{len(SECTOR_INDICES)}; targeted shortlist mappings added: {targeted_count}")
-    print(f"[SECTOR] History rows: {len(history_frame)}; official NSE exact-date sector closes: {sectors_with_asof}; fresh archive sectors: {history_success}")
+    print(
+        f"[SECTOR] History rows: {len(history_frame)}; official exact-date sector closes: "
+        f"{sectors_with_asof}; fresh NSE archive sectors: {archive_exact_count}; "
+        f"fresh exact-date sectors incl. forward-only snapshot: {history_success}"
+    )
     if sectors_with_asof == 0:
         print("[SECTOR] No exact-date sector history available; SectorStrengthStatus remains WAIT_FOR_DATA")
     return {
         "mapping_rows": len(map_frame),
         "history_rows": len(history_frame),
         "sectors_with_asof": sectors_with_asof,
-        "fresh_archive_sectors": history_success,
+        "fresh_archive_sectors": archive_exact_count,
+        "fresh_exact_date_sectors": history_success,
         "constituent_feeds": successful_maps,
         "targeted_shortlist_mappings": len(targeted_mappings),
         "reused": False,
