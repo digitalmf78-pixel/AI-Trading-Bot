@@ -47,3 +47,5 @@ jobs:
         run: npm run build
       - name: Validate dashboard JavaScript syntax
         run: node --check assets/dashboard.js && node --check assets/backend-config.js
+      - name: Build Cloud Run container image
+        run: docker build --pull -t nse-research-api:ci .
