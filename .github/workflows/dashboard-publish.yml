@@ -24,12 +24,11 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: nse-research-dashboard-publish
-  cancel-in-progress: false
-
 jobs:
   publish:
+    concurrency:
+      group: nse-research-dashboard-publish
+      cancel-in-progress: false
     if: >-
       github.event_name != 'workflow_run' ||
       github.event.workflow_run.event == 'schedule' ||
