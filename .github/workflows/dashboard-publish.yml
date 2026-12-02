@@ -92,6 +92,7 @@ jobs:
           set -euo pipefail
           git fetch origin dashboard-data
           git checkout dashboard-data
+          mkdir -p data/nse-v8 data/ecms
           python /tmp/publish_dashboard_data.py \
             --artifacts /tmp/dashboard-artifacts \
             --data-root data \
