@@ -108,7 +108,7 @@ def publish_nse(artifacts: Path, data_root: Path, run: dict):
     old = load_json(target / "latest.json")
     artifact = find_file(artifacts, "v8_eod_watchlist.csv")
     parsed = read_csv(artifact, NSE_COLUMNS)
-    success = bool(parsed is not None and str(run.get("conclusion", "")).lower() == "success")
+    success = bool(parsed is not None)
     scanner_status = "SUCCESS" if success else ("FAILED" if str(run.get("conclusion", "")).lower() == "failure" else "SKIPPED_OR_NO_REPORT")
     entry = run_entry(run, scanner_status)
     history = history_add(old, entry)
@@ -129,7 +129,7 @@ def publish_nse(artifacts: Path, data_root: Path, run: dict):
             "as_of_date": asof, "last_success_at": entry["completed_at"],
             "source": "validated nse-v8-reports workflow artifact",
             "message": "Latest NSE V8 EOD report is available.",
-            "warnings": [],
+            "warnings": [] if str(run.get("conclusion", "")).lower() == "success" else ["Workflow conclusion was not success after the validated scanner report was created."],
         }
         payload = {
             "schema_version": SCHEMA_VERSION, "system": "NSE_V8",
@@ -192,7 +192,7 @@ def publish_ecms(artifacts: Path, data_root: Path, run: dict):
     page = read_csv(page_path, ["TckrSymb", "Symbol", "symbol", "SymbolName", "CompanyName", "Series", "LastPrice", "ChangePct", "Volume", "Turnover"])
     exec_status = str(execution.get("status", "")).upper()
     summary_status = str(summary.get("status", "")).upper()
-    success = bool(research is not None and summary_status == "PASS" and exec_status not in {"SKIPPED", "FAILED", "ERROR", "WAIT_FOR_DATA"} and str(run.get("conclusion", "")).lower() == "success")
+    success = bool(research is not None and summary_status == "PASS" and exec_status not in {"SKIPPED", "FAILED", "ERROR", "WAIT_FOR_DATA"})
     scanner_status = "SUCCESS" if success else (exec_status or ("FAILED" if str(run.get("conclusion", "")).lower() == "failure" else "SKIPPED_OR_NO_REPORT"))
     entry = run_entry({**run, "mode": mode.upper()}, scanner_status)
     history = history_add(old, entry)
@@ -215,7 +215,7 @@ def publish_ecms(artifacts: Path, data_root: Path, run: dict):
             "as_of_date": asof, "last_success_at": entry["completed_at"],
             "source": "validated ECMS workflow artifact",
             "message": "Latest ECMS " + mode.upper() + " research report is available.",
-            "warnings": [],
+            "warnings": [] if str(run.get("conclusion", "")).lower() == "success" else ["Workflow conclusion was not success after the validated ECMS report was created."],
         }
         payload = {
             "schema_version": SCHEMA_VERSION, "system": "ECMS",
