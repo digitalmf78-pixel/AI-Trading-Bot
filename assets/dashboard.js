@@ -1,0 +1,135 @@
+(() => {
+  "use strict";
+  const DATA_ROOT = "./data";
+  const state = { nse: null, ecms: null, ecmsMode: "eod", view: "overview" };
+  const $ = (id) => document.getElementById(id);
+  const safe = (value) => value === null || value === undefined || value === "" ? "—" : String(value);
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const dateText = (value) => {
+    if (!value) return "—";
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString("en-IN", { timeZone:"Asia/Kolkata", dateStyle:"medium", timeStyle:"short" }) + " IST";
+  };
+  const pillClass = (value) => {
+    const s = String(value || "").toUpperCase();
+    if (["SUCCESS","AVAILABLE","PASS","COMPLETE","VALID"].some(x => s.includes(x))) return "good";
+    if (["SKIP","STALE","WAIT","PARTIAL","UNKNOWN","NO DATA"].some(x => s.includes(x))) return "warn";
+    if (["FAIL","ERROR","FAILED","INVALID"].some(x => s.includes(x))) return "bad";
+    return "muted";
+  };
+  async function getJson(path) {
+    try {
+      const response = await fetch(path + "?t=" + Date.now(), { cache:"no-store" });
+      if (!response.ok) return null;
+      return await response.json();
+    } catch (_) { return null; }
+  }
+  function rowsOf(dataset, key) {
+    const value = dataset?.tables?.[key] ?? dataset?.[key] ?? [];
+    return Array.isArray(value) ? value : [];
+  }
+  function runOf(dataset) { return dataset?.run || {}; }
+  function statusOf(dataset) { return dataset?.data_status || {}; }
+  function renderPill(el, value) {
+    if (!el) return;
+    el.className = "pill " + pillClass(value);
+    el.textContent = safe(value || "NO DATA").toUpperCase();
+  }
+  function tableRender(headId, bodyId, rows, columns, searchText = "") {
+    const head = $(headId), body = $(bodyId);
+    if (!head || !body) return;
+    const filtered = rows.filter(row => !searchText || Object.values(row).some(v => String(v ?? "").toLowerCase().includes(searchText)));
+    head.innerHTML = "<tr>" + columns.map(c => "<th>" + escapeHtml(c.label) + "</th>").join("") + "</tr>";
+    if (!filtered.length) {
+      body.innerHTML = '<tr><td colspan="' + columns.length + '" class="empty">No matching published rows.</td></tr>';
+      return;
+    }
+    body.innerHTML = filtered.slice(0, 500).map(row => "<tr>" + columns.map(c => "<td>" + escapeHtml(row[c.key]) + "</td>").join("") + "</tr>").join("");
+  }
+  function filesRender(id, files) {
+    const el = $(id); if (!el) return;
+    el.innerHTML = (files || []).map(f => '<span class="file-chip">' + escapeHtml(f.name || f.path || "Report") + (f.rows != null ? " · " + escapeHtml(f.rows) + " rows" : "") + "</span>").join("");
+  }
+  function renderOverview() {
+    const nse = state.nse, ecms = state.ecms, nr = runOf(nse), er = runOf(ecms);
+    const nseRows = rowsOf(nse, "watchlist"), ecmsRows = rowsOf(ecms, state.ecmsMode === "morning" ? "morning_research" : state.ecmsMode === "manual-observation" ? "manual_research" : "eod_research");
+    renderPill($("nse-status-pill"), nse?.data_status?.status || "NO DATA");
+    renderPill($("ecms-status-pill"), ecms?.data_status?.status || "NO DATA");
+    $("nse-symbol-count").textContent = nse ? nseRows.length : "—";
+    $("nse-asof").textContent = safe(nse?.data_status?.as_of_date);
+    $("nse-run-time").textContent = nr.completed_at ? dateText(nr.completed_at) : "—";
+    $("ecms-symbol-count").textContent = ecms ? ecmsRows.length : "—";
+    $("ecms-asof").textContent = safe(ecms?.data_status?.as_of_date);
+    $("ecms-run-time").textContent = er.completed_at ? dateText(er.completed_at) : "—";
+    $("overview-updated").textContent = "Refreshed " + new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
+    const events = [];
+    if (nse) events.push({system:"NSE V8",run:nr,scanner:nse?.data_status?.scanner_status || "UNKNOWN",data:nse});
+    if (ecms) events.push({system:"ECMS",run:er,scanner:ecms?.data_status?.scanner_status || "UNKNOWN",data:ecms});
+    $("activity-table").innerHTML = events.length ? events.map(e => "<tr><td>"+e.system+"</td><td>"+escapeHtml(e.run.run_number || e.run.id || "—")+"</td><td>"+escapeHtml(e.run.mode || "EOD")+"</td><td>"+escapeHtml(e.run.conclusion || "—")+"</td><td><span class='pill "+pillClass(e.scanner)+"'>"+escapeHtml(e.scanner)+"</span></td><td>"+escapeHtml(dateText(e.run.completed_at))+"</td><td>"+(e.run.url?'<a href="'+escapeHtml(e.run.url)+'" target="_blank" rel="noopener">Open run ↗</a>':"—")+"</td></tr>").join("") : '<tr><td colspan="7" class="empty">No published runs yet. The first completed scan will appear here.</td></tr>';
+  }
+  function renderNse() {
+    const d=state.nse, run=runOf(d), status=statusOf(d), rows=rowsOf(d,"watchlist"), summary=d?.summary||{};
+    renderPill($("nse-detail-status"),status.status||"NO DATA");
+    $("nse-detail-rows").textContent=d?rows.length:"—";
+    $("nse-watch-count").textContent=safe(summary.watch_count);
+    $("nse-wait-count").textContent=safe(summary.wait_for_data_count);
+    $("nse-last-success").textContent=dateText(status.last_success_at);
+    $("nse-data-banner").textContent=d?(status.message||("Data date: "+safe(status.as_of_date)+" · Scanner: "+safe(status.scanner_status)+" · Workflow: "+safe(run.conclusion))):"NSE V8 data has not been published yet.";
+    $("nse-data-banner").className="data-banner "+pillClass(status.status);
+    const cols=[["TckrSymb","Symbol"],["EODWatchlistStatus","Watchlist"],["DeliveryCategory","Delivery"],["LiquidityTier","Liquidity"],["RVOL","RVOL"],["SetupType","Setup"],["TrendClassification","Trend"],["V8Score","V8 Score"],["ClsPric","Close"]];
+    tableRender("nse-table-head","nse-table-body",rows,cols,$("nse-search").value.trim().toLowerCase());
+    filesRender("nse-files",d?.files);
+    $("nse-health").innerHTML=healthRows(d);
+  }
+  function renderEcms() {
+    const d=state.ecms, run=runOf(d), status=statusOf(d);
+    const key=state.ecmsMode==="morning"?"morning_research":state.ecmsMode==="manual-observation"?"manual_research":"eod_research";
+    const rows=rowsOf(d,key), pageRows=rowsOf(d,state.ecmsMode==="morning"?"morning_page":state.ecmsMode==="manual-observation"?"manual_page":"eod_page");
+    renderPill($("ecms-detail-status"),status.status||"NO DATA");
+    $("ecms-detail-rows").textContent=d?rows.length:"—";
+    $("ecms-page-rows").textContent=d?pageRows.length:"—";
+    $("ecms-mode-label").textContent=safe(run.mode||state.ecmsMode.toUpperCase());
+    $("ecms-last-success").textContent=dateText(status.last_success_at);
+    $("ecms-data-banner").textContent=d?(status.message||("Data date: "+safe(status.as_of_date)+" · Scanner: "+safe(status.scanner_status)+" · Workflow: "+safe(run.conclusion))):"ECMS data has not been published yet.";
+    $("ecms-data-banner").className="data-banner "+pillClass(status.status);
+    const cols=[["TckrSymb","Symbol"],["ResearchClassification","Research view"],["FundamentalStatus","Fundamentals"],["RVOL","RVOL"],["DeliveryPct","Delivery %"],["PriceChangePct","Price change %"],["TrapRiskStatus","Risk"],["Reason","Reason"]];
+    tableRender("ecms-table-head","ecms-table-body",rows,cols,$("ecms-search").value.trim().toLowerCase());
+    filesRender("ecms-files",d?.files);
+    $("ecms-health").innerHTML=healthRows(d);
+  }
+  function healthRows(d) {
+    if(!d)return "<dt>Status</dt><dd>Not published</dd>";
+    const s=statusOf(d),r=runOf(d);
+    const pairs=[["Data status",s.status],["Scanner status",s.scanner_status],["As-of date",s.as_of_date],["Last successful scan",dateText(s.last_success_at)],["Last workflow",r.conclusion],["Workflow run",r.url?'<a href="'+escapeHtml(r.url)+'" target="_blank" rel="noopener">'+escapeHtml(r.id||r.run_number||"Open run")+'</a>':r.id],["Source",s.source],["Warnings",(s.warnings||[]).join("; ")||"None reported"]];
+    return pairs.map(p=>"<dt>"+escapeHtml(p[0])+"</dt><dd>"+(p[0]==="Workflow run"?p[1]:escapeHtml(safe(p[1])))+"</dd>").join("");
+  }
+  function renderHistory() {
+    for(const [key,id] of [["nse","nse-history"],["ecms","ecms-history"]]){
+      const el=$(id), d=state[key], history=d?.history||[];
+      el.innerHTML=history.length?history.slice(0,30).map(item=>'<div class="timeline-item"><strong>'+escapeHtml(item.mode||item.system||key.toUpperCase())+' · '+escapeHtml(item.scanner_status||item.status||"UNKNOWN")+'</strong><small>'+escapeHtml(dateText(item.completed_at))+' · '+escapeHtml(item.conclusion||"—")+(item.url?' · <a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener">Run ↗</a>':"")+'</small></div>').join(""):'<p class="empty">No history published.</p>';
+    }
+  }
+  async function refresh() {
+    $("connection-label").textContent="Refreshing published datasets…";
+    const [nse,ecms]=await Promise.all([getJson(DATA_ROOT+"/nse-v8/latest.json"),getJson(DATA_ROOT+"/ecms/latest.json")]);
+    state.nse=nse;state.ecms=ecms;
+    $("connection-dot").classList.toggle("online",!!(nse||ecms));
+    $("connection-label").textContent=nse||ecms?"Published data connected":"No published data feed found";
+    renderOverview();renderNse();renderEcms();renderHistory();
+  }
+  function openView(view) {
+    state.view=view;
+    document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.id==="view-"+view));
+    document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.view===view));
+    const titles={"overview":["Overview","A unified view of two independent research systems."],"nse-v8":["NSE V8 Swing Research","Mainboard EOD selection and research outputs."],"ecms":["ECMS Volume Gainers","Independent Morning and EOD volume-origin research."],"history":["Scan History","Separate execution timelines for each system."],"data-health":["Data Health","Freshness, provenance and workflow integrity."]};
+    $("page-title").textContent=titles[view][0];$("page-subtitle").textContent=titles[view][1];
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  document.querySelectorAll("[data-view]").forEach(el=>el.addEventListener("click",()=>openView(el.dataset.view)));
+  document.querySelectorAll("[data-open-view]").forEach(el=>el.addEventListener("click",()=>openView(el.dataset.openView)));
+  document.querySelectorAll("[data-ecms-mode]").forEach(el=>el.addEventListener("click",()=>{state.ecmsMode=el.dataset.ecmsMode;document.querySelectorAll("[data-ecms-mode]").forEach(b=>b.classList.toggle("active",b===el));renderEcms();}));
+  $("refresh-button").addEventListener("click",refresh);
+  $("nse-search").addEventListener("input",renderNse);$("ecms-search").addEventListener("input",renderEcms);
+  refresh();
+  window.setInterval(refresh,60000);
+})();
