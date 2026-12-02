@@ -92,7 +92,7 @@
     $("ecms-last-success").textContent=dateText(status.last_success_at);
     $("ecms-data-banner").textContent=d?(status.message||("Data date: "+safe(status.as_of_date)+" · Scanner: "+safe(status.scanner_status)+" · Workflow: "+safe(run.conclusion))):"ECMS data has not been published yet.";
     $("ecms-data-banner").className="data-banner "+pillClass(status.status);
-    const cols=[["TckrSymb","Symbol"],["ResearchClassification","Research view"],["FundamentalStatus","Fundamentals"],["RVOL","RVOL"],["DeliveryPct","Delivery %"],["PriceChangePct","Price change %"],["TrapRiskStatus","Risk"],["Reason","Reason"]];
+    const cols=[["TckrSymb","Symbol"],["EODResearchStatus","Research status"],["FundamentalShortlistStatus","Fundamentals"],["FundamentalMetricsCoverageStatus","Metric coverage"],["FundamentalVerificationStatus","XBRL verification"],["RVOL","RVOL"],["ChangePct","Change %"],["ResearchContinuationStatus","Research continuation"],["MorningStatus","Morning status"]];
     tableRender("ecms-table-head","ecms-table-body",rows,cols,$("ecms-search").value.trim().toLowerCase());
     filesRender("ecms-files",d?.files);
     $("ecms-health").innerHTML=healthRows(d);
