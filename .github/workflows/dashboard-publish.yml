@@ -1,0 +1,141 @@
+name: Publish NSE V8 and ECMS Dashboard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "assets/**"
+      - "scripts/publish_dashboard_data.py"
+      - "DASHBOARD_DATA_CONTRACT.md"
+      - ".github/workflows/dashboard-publish.yml"
+  workflow_run:
+    workflows:
+      - "NSE Data Test"
+      - "ECMS NSE VOLUME GAINERS - AUTO ROUTED SCANS"
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: nse-research-dashboard-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.event == 'schedule' ||
+      github.event.workflow_run.event == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout dashboard source
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Identify source workflow
+        id: source
+        if: github.event_name == 'workflow_run'
+        env:
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+        run: |
+          if [ "$WORKFLOW_NAME" = "NSE Data Test" ]; then
+            echo "system=NSE_V8" >> "$GITHUB_OUTPUT"
+          elif [ "$WORKFLOW_NAME" = "ECMS NSE VOLUME GAINERS - AUTO ROUTED SCANS" ]; then
+            echo "system=ECMS" >> "$GITHUB_OUTPUT"
+          else
+            echo "Unsupported source workflow: $WORKFLOW_NAME"
+            exit 1
+          fi
+
+      - name: Download source workflow artifacts
+        if: github.event_name == 'workflow_run'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: /tmp/dashboard-artifacts
+
+      - name: Prepare run metadata
+        if: github.event_name == 'workflow_run'
+        env:
+          RUN_PAYLOAD: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          mkdir -p /tmp/dashboard-artifacts
+          python - <<'PY'
+          import json, os
+          payload = json.loads(os.environ["RUN_PAYLOAD"])
+          with open("/tmp/dashboard-run.json", "w", encoding="utf-8") as handle:
+              json.dump(payload, handle, ensure_ascii=False)
+          PY
+          cp scripts/publish_dashboard_data.py /tmp/publish_dashboard_data.py
+
+      - name: Persist validated data to isolated dashboard-data branch
+        if: github.event_name == 'workflow_run'
+        env:
+          SYSTEM: ${{ steps.source.outputs.system }}
+        run: |
+          set -euo pipefail
+          git fetch origin dashboard-data
+          git checkout dashboard-data
+          python /tmp/publish_dashboard_data.py \
+            --artifacts /tmp/dashboard-artifacts \
+            --data-root data \
+            --run-json /tmp/dashboard-run.json \
+            --system "$SYSTEM"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/nse-v8 data/ecms
+          if git diff --cached --quiet; then
+            echo "DASHBOARD_DATA_COMMIT=UNCHANGED"
+          else
+            git commit -m "chore: publish isolated $SYSTEM dashboard data"
+            git fetch origin dashboard-data
+            git rebase origin/dashboard-data
+            git push origin HEAD:dashboard-data
+          fi
+
+      - name: Assemble static site with persisted datasets
+        run: |
+          set -euo pipefail
+          git checkout main
+          git fetch origin dashboard-data
+          mkdir -p /tmp/nse-research-site/data
+          cp index.html /tmp/nse-research-site/index.html
+          cp -R assets /tmp/nse-research-site/assets
+          for system in nse-v8 ecms; do
+            if git cat-file -e "origin/dashboard-data:data/$system/latest.json" 2>/dev/null; then
+              git checkout origin/dashboard-data -- "data/$system"
+              mkdir -p "/tmp/nse-research-site/data/$system"
+              cp -R "data/$system/." "/tmp/nse-research-site/data/$system/"
+            fi
+          done
+          touch /tmp/nse-research-site/.nojekyll
+          test -s /tmp/nse-research-site/index.html
+          echo "DASHBOARD_SITE_FILES=$(find /tmp/nse-research-site -type f | wc -l)"
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload static dashboard
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: /tmp/nse-research-site
+
+      - name: Deploy dashboard
+        id: deployment
+        uses: actions/deploy-pages@v4
