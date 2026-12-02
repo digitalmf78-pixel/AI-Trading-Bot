@@ -151,6 +151,12 @@ def publish_nse(artifacts: Path, data_root: Path, run: dict, signal_log: Path | 
         signal_history_rows = signal_log_data["rows"] if signal_log_data else []
         signal_outcome_rows = signal_outcome_data["rows"] if signal_outcome_data else []
         signal_history_rows.sort(key=lambda row: (row.get("EODDate", ""), row.get("TckrSymb", "")), reverse=True)
+        signal_context = {(row.get("EODDate", ""), row.get("TckrSymb", "")): row for row in signal_history_rows}
+        for outcome in signal_outcome_rows:
+            context = signal_context.get((outcome.get("EODDate", ""), outcome.get("TckrSymb", "")), {})
+            for field in ("EODWatchlistStatus", "V8Score", "SetupType", "DeliveryCategory"):
+                if context.get(field) not in (None, ""):
+                    outcome[field] = context[field]
         signal_outcome_rows.sort(key=lambda row: (row.get("EODDate", ""), row.get("TckrSymb", ""), row.get("HorizonSessions", "")), reverse=True)
         tables = {"watchlist": rows, "signal_history": signal_history_rows, "signal_outcomes": signal_outcome_rows}
         copy_report(signal_log, target / "history", files)
