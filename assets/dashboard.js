@@ -111,6 +111,9 @@
     $("ecms-data-banner").className="data-banner "+pillClass(status.status);
     const cols=state.ecmsMode==="eod" ? [["TckrSymb","Symbol"],["EODResearchStatus","Research status"],["FundamentalShortlistStatus","Fundamentals"],["FundamentalVerificationStatus","XBRL verification"],["FundamentalMetricsCoverageStatus","Metric coverage"],["RVOL","RVOL"],["PageVolume","Page volume"],["LTP","LTP"],["ChangePct","Change %"],["NewsResearchStatus","News"],["UpcomingEventsResearchStatus","Events"],["ResearchContinuationStatus","Research continuation"]] : [["TckrSymb","Symbol"],["MorningStatus","Morning status"],["ConfirmationStatus","Confirmation"],["EODPageVolume","Prior EOD volume"],["MorningPageVolume","Morning volume"],["EODRVOL","EOD RVOL"],["MorningRVOL","Morning RVOL"],["MorningFundamentalGateStatus","Fundamental gate"],["MorningResearchContinuationStatus","Research continuation"],["MorningPageVolumeDataStatus","Page data"]];
     tableRender("ecms-table-head","ecms-table-body",rows,cols,$("ecms-search").value.trim().toLowerCase(),"ecms-stock-detail");
+    const pageCols=[["TckrSymb","Symbol"],["Symbol","Page symbol"],["CompanyName","Company"],["Series","Series"],["LTP","LTP"],["LastPrice","Last price"],["ChangePct","Change %"],["PageVolume","Page volume"],["Volume","Volume"],["MainBoardEligible","Main Board eligible"],["PageUniverseStatus","Universe status"]];
+    const availablePageCols=pageCols.filter(c=>pageRows.some(r=>Object.prototype.hasOwnProperty.call(r,c[0])));
+    tableRender("ecms-page-table-head","ecms-page-table-body",pageRows,availablePageCols.length?availablePageCols:[["TckrSymb","Symbol"]],$("ecms-search").value.trim().toLowerCase());
     filesRender("ecms-files",d?.files);
     $("ecms-health").innerHTML=healthRows(d);
   }
