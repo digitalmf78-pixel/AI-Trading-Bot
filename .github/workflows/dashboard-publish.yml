@@ -61,10 +61,11 @@ jobs:
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.source_run_id }}
           EVENT_NAME: ${{ github.event_name }}
           WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          RUN_PAYLOAD: ${{ toJSON(github.event.workflow_run) }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "workflow_run" ]; then
-            printf '%s' '${{ toJSON(github.event.workflow_run) }}' > /tmp/dashboard-run.json
+            printf '%s' "$RUN_PAYLOAD" > /tmp/dashboard-run.json
             NAME="$WORKFLOW_NAME"
           else
             [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "source_run_id must be numeric"; exit 1; }
