@@ -108,8 +108,8 @@ def publish_nse(artifacts: Path, data_root: Path, run: dict):
     old = load_json(target / "latest.json")
     artifact = find_file(artifacts, "v8_eod_watchlist.csv")
     parsed = read_csv(artifact, NSE_COLUMNS)
-    success = bool(parsed is not None)
-    scanner_status = "SUCCESS" if success else ("FAILED" if str(run.get("conclusion", "")).lower() == "failure" else "SKIPPED_OR_NO_REPORT")
+    success = bool(parsed is not None and str(run.get("conclusion", "")).lower() == "success")
+    scanner_status = "SUCCESS" if success else ("WORKFLOW_FAILED" if str(run.get("conclusion", "")).lower() == "failure" and parsed is not None else ("FAILED" if str(run.get("conclusion", "")).lower() == "failure" else "SKIPPED_OR_NO_REPORT"))
     entry = run_entry(run, scanner_status)
     history = history_add(old, entry)
     if success:
@@ -192,8 +192,8 @@ def publish_ecms(artifacts: Path, data_root: Path, run: dict):
     page = read_csv(page_path, ["TckrSymb", "Symbol", "symbol", "SymbolName", "CompanyName", "Series", "LastPrice", "ChangePct", "Volume", "Turnover"])
     exec_status = str(execution.get("status", "")).upper()
     summary_status = str(summary.get("status", "")).upper()
-    success = bool(research is not None and summary_status == "PASS" and exec_status not in {"SKIPPED", "FAILED", "ERROR", "WAIT_FOR_DATA"})
-    scanner_status = "SUCCESS" if success else (exec_status or ("FAILED" if str(run.get("conclusion", "")).lower() == "failure" else "SKIPPED_OR_NO_REPORT"))
+    success = bool(research is not None and summary_status == "PASS" and exec_status not in {"SKIPPED", "FAILED", "ERROR", "WAIT_FOR_DATA"} and str(run.get("conclusion", "")).lower() == "success")
+    scanner_status = "SUCCESS" if success else ("WORKFLOW_FAILED" if str(run.get("conclusion", "")).lower() == "failure" else (exec_status or "SKIPPED_OR_NO_REPORT"))
     entry = run_entry({**run, "mode": mode.upper()}, scanner_status)
     history = history_add(old, entry)
     if success:
