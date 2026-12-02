@@ -16,7 +16,11 @@ NSE_COLUMNS = [
     "TckrSymb", "EODWatchlistStatus", "EODWatchlistReason", "DeliveryCategory",
     "DeliveryFilterStatus", "LiquidityTier", "LiquidityStatus", "RVOL",
     "SetupType", "TrendClassification", "RelativeStrengthNifty", "V8Score",
-    "SectorStrengthStatus", "MarketRegimeStatus", "ClsPric", "AsOfDate", "EODDate",
+    "SectorStrengthStatus", "MarketRegimeStatus", "FundamentalStatus",
+    "FundamentalVerificationStatus", "FundamentalMetricsCoverageStatus",
+    "RevenueGrowth", "ProfitGrowth", "ROE", "ROCE", "DebtEquity",
+    "InterestCoverage", "OperatingCashFlow", "RSI", "EMA44", "Support",
+    "Resistance", "StopLoss", "TargetPrice", "RiskReward", "ClsPric", "AsOfDate", "EODDate",
 ]
 ECMS_COLUMNS = [
     "TckrSymb", "EODResearchStatus", "FundamentalShortlistStatus",
@@ -28,6 +32,11 @@ ECMS_COLUMNS = [
     "MorningStatus", "ConfirmationStatus", "NewsResearchStatus",
     "UpcomingEventsResearchStatus", "BulkBlockDealsResearchStatus",
     "CorporateActionResearchStatus", "PageVolumeDataStatus",
+    "RevenueGrowth", "ProfitGrowth", "ROE", "ROCE", "DebtEquity",
+    "InterestCoverage", "OperatingCashFlow", "FundamentalSource",
+    "FundamentalPeriod", "FundamentalBasis", "FundamentalUnit",
+    "NewsSummary", "UpcomingEventsSummary", "BulkBlockDealsSummary",
+    "CorporateActionSummary", "TrapRiskStatus", "ResearchReason",
 ]
 
 def load_json(path: Path):
