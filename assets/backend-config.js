@@ -1,1 +1,1 @@
-window.NSE_API_BASE_URL = "";\n
+window.NSE_API_BASE_URL = "";
