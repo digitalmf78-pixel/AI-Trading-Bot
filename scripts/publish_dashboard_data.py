@@ -190,14 +190,11 @@ def publish_ecms(artifacts: Path, data_root: Path, run: dict):
     if success:
         rows = research["rows"]
         asof = str(summary.get("scan_date_ist") or summary.get("eod_date_ist") or summary.get("data_as_of_date_ist") or execution.get("date_ist") or "")
-        tables = {
-            "eod_research": rows if mode == "eod" else [],
-            "eod_page": page["rows"] if page and mode == "eod" else [],
-            "morning_research": rows if mode == "morning" else [],
-            "morning_page": page["rows"] if page and mode == "morning" else [],
-            "manual_research": rows if mode == "manual-observation" else [],
-            "manual_page": page["rows"] if page and mode == "manual-observation" else [],
-        }
+        tables = dict(old.get("tables") or {})
+        mode_table = {"eod": "eod_research", "morning": "morning_research", "manual-observation": "manual_research"}[mode]
+        page_table = {"eod": "eod_page", "morning": "morning_page", "manual-observation": "manual_page"}[mode]
+        tables[mode_table] = rows
+        tables[page_table] = page["rows"] if page else []
         shutil.rmtree(target / "reports", ignore_errors=True)
         files = []
         copy_report(research_path, target / "reports", files)
