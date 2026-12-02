@@ -35,7 +35,7 @@
     el.className = "pill " + pillClass(value);
     el.textContent = safe(value || "NO DATA").toUpperCase();
   }
-  function tableRender(headId, bodyId, rows, columns, searchText = "") {
+  function tableRender(headId, bodyId, rows, columns, searchText = "", detailId = "") {
     const head = $(headId), body = $(bodyId);
     if (!head || !body) return;
     const filtered = rows.filter(row => !searchText || Object.values(row).some(v => String(v ?? "").toLowerCase().includes(searchText)));
@@ -44,11 +44,17 @@
       body.innerHTML = '<tr><td colspan="' + columns.length + '" class="empty">No matching published rows.</td></tr>';
       return;
     }
-    body.innerHTML = filtered.slice(0, 500).map(row => "<tr>" + columns.map(c => "<td>" + escapeHtml(row[c.key]) + "</td>").join("") + "</tr>").join("");
+    body.innerHTML = filtered.slice(0, 500).map((row, index) => "<tr data-row-index=\"" + index + "\">" + columns.map(c => "<td>" + escapeHtml(row[c.key]) + "</td>").join("") + "</tr>").join("");
+    if (detailId && $(detailId)) {
+      body.querySelectorAll("tr[data-row-index]").forEach(tr => tr.addEventListener("click", () => {
+        const selected = filtered[Number(tr.dataset.rowIndex)];
+        $(detailId).innerHTML = "<h3>" + escapeHtml(selected.TckrSymb || "Selected stock") + "</h3><dl>" + Object.entries(selected).map(([key,value]) => "<dt>" + escapeHtml(key) + "</dt><dd>" + escapeHtml(safe(value)) + "</dd>").join("") + "</dl>";
+      }));
+    }
   }
   function filesRender(id, files) {
     const el = $(id); if (!el) return;
-    el.innerHTML = (files || []).map(f => '<span class="file-chip">' + escapeHtml(f.name || f.path || "Report") + (f.rows != null ? " · " + escapeHtml(f.rows) + " rows" : "") + "</span>").join("");
+    el.innerHTML = (files || []).map(f => '<a class="file-chip" href="./' + escapeHtml(f.path || "") + '" download>' + escapeHtml(f.name || f.path || "Report") + "</a>").join("");
   }
   function renderOverview() {
     const nse = state.nse, ecms = state.ecms, nr = runOf(nse), er = runOf(ecms);
@@ -77,7 +83,7 @@
     $("nse-data-banner").textContent=d?(status.message||("Data date: "+safe(status.as_of_date)+" · Scanner: "+safe(status.scanner_status)+" · Workflow: "+safe(run.conclusion))):"NSE V8 data has not been published yet.";
     $("nse-data-banner").className="data-banner "+pillClass(status.status);
     const cols=[["TckrSymb","Symbol"],["EODWatchlistStatus","Watchlist"],["DeliveryCategory","Delivery"],["LiquidityTier","Liquidity"],["RVOL","RVOL"],["SetupType","Setup"],["TrendClassification","Trend"],["V8Score","V8 Score"],["ClsPric","Close"]];
-    tableRender("nse-table-head","nse-table-body",rows,cols,$("nse-search").value.trim().toLowerCase());
+    tableRender("nse-table-head","nse-table-body",rows,cols,$("nse-search").value.trim().toLowerCase(),"nse-stock-detail");
     filesRender("nse-files",d?.files);
     $("nse-health").innerHTML=healthRows(d);
   }
@@ -93,7 +99,7 @@
     $("ecms-data-banner").textContent=d?(status.message||("Data date: "+safe(status.as_of_date)+" · Scanner: "+safe(status.scanner_status)+" · Workflow: "+safe(run.conclusion))):"ECMS data has not been published yet.";
     $("ecms-data-banner").className="data-banner "+pillClass(status.status);
     const cols=[["TckrSymb","Symbol"],["EODResearchStatus","Research status"],["FundamentalShortlistStatus","Fundamentals"],["FundamentalMetricsCoverageStatus","Metric coverage"],["FundamentalVerificationStatus","XBRL verification"],["RVOL","RVOL"],["ChangePct","Change %"],["ResearchContinuationStatus","Research continuation"],["MorningStatus","Morning status"]];
-    tableRender("ecms-table-head","ecms-table-body",rows,cols,$("ecms-search").value.trim().toLowerCase());
+    tableRender("ecms-table-head","ecms-table-body",rows,cols,$("ecms-search").value.trim().toLowerCase(),"ecms-stock-detail");
     filesRender("ecms-files",d?.files);
     $("ecms-health").innerHTML=healthRows(d);
   }
