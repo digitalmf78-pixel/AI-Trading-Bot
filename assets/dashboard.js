@@ -141,7 +141,7 @@
     state.view=view;
     document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.id==="view-"+view));
     document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.view===view));
-    const titles={"overview":["Overview","A unified view of two independent research systems."],"nse-v8":["NSE V8 Swing Research","Mainboard EOD selection and research outputs."],"ecms":["ECMS Volume Gainers","Independent Morning and EOD volume-origin research."],"history":["Scan History","Separate execution timelines for each system."],"data-health":["Data Health","Freshness, provenance and workflow integrity."]};
+    const titles={"overview":["Overview","A unified view of two independent research systems."],"nse-v8":["NSE V8 Swing Research","Mainboard EOD selection and research outputs."],"ecms":["ECMS Volume Gainers","Independent Morning and EOD volume-origin research."],"history":["Scan History","Separate execution timelines for each system."],"paper-trading":["Paper Trading","A separate ledger is not configured in this repository."],"strategy-rules":["Strategy Rules","Read-only access to the repository rulebook and data contracts."],"data-health":["Data Health","Freshness, provenance and workflow integrity."]};
     $("page-title").textContent=titles[view][0];$("page-subtitle").textContent=titles[view][1];
     window.scrollTo({top:0,behavior:"smooth"});
   }
