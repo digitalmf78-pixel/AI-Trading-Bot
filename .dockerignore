@@ -1,11 +1,5 @@
-.git
-.github
-data
-outputs
-tests
-__pycache__
-*.py
-*.csv
-*.zip
-.env
-.env.*
+**
+!Dockerfile
+!package.json
+!tsconfig.json
+!server.ts
