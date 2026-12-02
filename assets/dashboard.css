@@ -9,3 +9,7 @@
 .select-control{border:1px solid var(--line);background:#101b2c;color:var(--text);border-radius:8px;padding:8px 11px;font:inherit;font-size:12px;outline:none}.select-control:focus{border-color:var(--accent)}
 
 .rule-links{display:grid;gap:0}.rule-links a{padding:14px 4px;color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line);font-size:13px}.rule-links a:last-child{border-bottom:0}.rule-links a:hover{text-decoration:underline}
+
+
+/* Dashboard refresh and workflow launch controls */
+.action-button{border:1px solid #37639b;border-radius:9px;background:#19365c;color:#e6f0ff;padding:9px 12px;font:600 11px "DM Sans",sans-serif;cursor:pointer;white-space:nowrap}.action-button:hover{background:#214775}.action-button:disabled{opacity:.65;cursor:wait}.action-button.secondary{background:#142238;border-color:var(--line);color:#c7d5e8}.refresh-status{font:10px "DM Mono",monospace;color:var(--muted);white-space:nowrap}.card-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.run-link{display:inline-block;text-decoration:none}.run-link:hover{text-decoration:underline}@media(max-width:680px){.top-actions{gap:6px;flex-wrap:wrap;justify-content:flex-end}.refresh-status{width:100%;text-align:right}.action-button{padding:8px 9px;font-size:10px}.card-actions{gap:12px}}
