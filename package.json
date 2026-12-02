@@ -11,8 +11,8 @@
     "check": "wrangler deploy --dry-run"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20261202.0",
+    "@cloudflare/workers-types": "^5.20261201.1",
     "typescript": "^5.8.3",
-    "wrangler": "^4.50.0"
+    "wrangler": "^4.170.0"
   }
 }
