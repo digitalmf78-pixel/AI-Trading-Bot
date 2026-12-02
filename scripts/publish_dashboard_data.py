@@ -183,7 +183,7 @@ def publish_ecms(artifacts: Path, data_root: Path, run: dict):
     page = read_csv(page_path, ["TckrSymb", "Symbol", "symbol", "SymbolName", "CompanyName", "Series", "LastPrice", "ChangePct", "Volume", "Turnover"])
     exec_status = str(execution.get("status", "")).upper()
     summary_status = str(summary.get("status", "")).upper()
-    success = bool(research is not None and summary_status == "PASS" and str(run.get("conclusion", "")).lower() == "success")
+    success = bool(research is not None and summary_status == "PASS" and exec_status not in {"SKIPPED", "FAILED", "ERROR", "WAIT_FOR_DATA"} and str(run.get("conclusion", "")).lower() == "success")
     scanner_status = "SUCCESS" if success else (exec_status or ("FAILED" if str(run.get("conclusion", "")).lower() == "failure" else "SKIPPED_OR_NO_REPORT"))
     entry = run_entry({**run, "mode": mode.upper()}, scanner_status)
     history = history_add(old, entry)
