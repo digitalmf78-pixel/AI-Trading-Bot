@@ -422,7 +422,7 @@ jobs:
                       sleep_module.sleep(min(60, max(1, (target - now).total_seconds())))
                       now = datetime.now(ist)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"scan_allowed={'true' if allowed else 'false'}\\n")
+              output.write(f"scan_allowed={'true' if allowed else 'false'}\n")
           print(f"NSE_V8_SCHEDULE_SLOT_ALLOWED={allowed} CURRENT_IST={now.isoformat()}")
           PY
 
