@@ -165,7 +165,7 @@
   function openAdminDialog(system) {
     pendingScanSystem = system;
     if (!API_BASE) {
-      setScanStatus("Cloud Run API URL is not configured yet.");
+      setScanStatus("Cloudflare Worker URL is not configured yet.");
       return;
     }
     const dialog = $("admin-dialog");
@@ -176,13 +176,14 @@
   }
   async function launchScan(system) {
     if (scanInProgress) return;
-    if (!API_BASE) return setScanStatus("Cloud Run API URL is not configured yet.");
+    if (!API_BASE) return setScanStatus("Cloudflare Worker URL is not configured yet.");
     const token = sessionStorage.getItem(SESSION_KEY);
     if (!token) return openAdminDialog(system);
     scanInProgress = true;
     const buttons = document.querySelectorAll('[data-scan-system="' + system + '"]');
     buttons.forEach(button => { button.disabled = true; });
     setScanStatus("Sending " + (system === "nse-v8" ? "NSE V8 EOD" : "ECMS") + " trigger…");
+    const startedAt = Date.now();
     try {
       const response = await fetch(API_BASE + "/api/scans/" + system, {
         method: "POST",
@@ -196,13 +197,52 @@
         return openAdminDialog(system);
       }
       if (!response.ok) throw new Error(result.message || result.error || ("HTTP " + response.status));
-      setScanStatus(result.message + " Open Scan History or refresh data after the run completes.");
+      setScanStatus(result.message + " Checking GitHub Actions status…");
+      void pollScanStatus(system, token, startedAt);
     } catch (error) {
       setScanStatus("Scan trigger failed: " + (error instanceof Error ? error.message : "Unknown error"));
     } finally {
       scanInProgress = false;
       buttons.forEach(button => { button.disabled = false; });
     }
+  }
+  async function pollScanStatus(system, token, startedAt) {
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      await new Promise(resolve => window.setTimeout(resolve, 30000));
+      try {
+        const response = await fetch(API_BASE + "/api/scans/runs?system=" + encodeURIComponent(system), {
+          headers: { "authorization": "Bearer " + token },
+          cache: "no-store"
+        });
+        if (response.status === 401) {
+          sessionStorage.removeItem(SESSION_KEY);
+          setScanStatus("Session expired. Sign in again to check scan status.");
+          return;
+        }
+        if (!response.ok) throw new Error("Status check HTTP " + response.status);
+        const result = await response.json();
+        const run = (result.runs || []).find(item => {
+          const created = Date.parse(item.created_at || "");
+          return Number.isFinite(created) && created >= startedAt - 120000;
+        });
+        if (!run) {
+          setScanStatus("GitHub accepted the request. Waiting for the new workflow run to appear…");
+          continue;
+        }
+        const label = system === "nse-v8" ? "NSE V8" : "ECMS";
+        if (run.status === "completed") {
+          setScanStatus(label + " scan " + String(run.conclusion || "completed").toUpperCase() +
+            (run.html_url ? " · " + run.html_url : "") + ". Refresh dashboard data to load published results.");
+          return;
+        }
+        setScanStatus(label + " scan: " + String(run.status || "pending").replaceAll("_", " ") +
+          (run.html_url ? " · " + run.html_url : ""));
+      } catch (error) {
+        setScanStatus("Scan was dispatched; status check will retry. " +
+          (error instanceof Error ? error.message : ""));
+      }
+    }
+    setScanStatus("Scan is still running or status polling timed out. Check Scan History and refresh data later.");
   }
   async function authenticateAndRun(event) {
     event.preventDefault();
