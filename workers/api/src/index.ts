@@ -114,6 +114,7 @@ function loginAllowed(ip: string): boolean {
 }
 
 async function github(path: string, env: Env, method = "GET", body?: Json): Promise<{ status: number; data: any }> {
+  if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN_NOT_CONFIGURED");
   const response = await fetch("https://api.github.com" + path, {
     method,
     headers: {
@@ -158,6 +159,9 @@ async function dispatchWorkflow(system: string, env: Env, inputs?: Json): Promis
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const adminPasscode = env.ADMIN_PASSCODE || "";
+    const sessionSecret = env.SESSION_SECRET || "";
+    const githubToken = env.GITHUB_TOKEN || "";
     const url = new URL(request.url);
     const origin = request.headers.get("origin");
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
@@ -169,33 +173,33 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/api/health") {
-      const configured = Boolean(env.GITHUB_TOKEN && env.ADMIN_PASSCODE.length >= 12 && env.SESSION_SECRET.length >= 32);
+      const configured = Boolean(githubToken && adminPasscode.length >= 12 && sessionSecret.length >= 32);
       return json({
         status: "ok",
-        github_configured: Boolean(env.GITHUB_TOKEN),
-        auth_configured: Boolean(env.ADMIN_PASSCODE && env.ADMIN_PASSCODE.length >= 12 && env.SESSION_SECRET && env.SESSION_SECRET.length >= 32),
+        github_configured: Boolean(githubToken),
+        auth_configured: Boolean(adminPasscode.length >= 12 && sessionSecret.length >= 32),
         platform: "cloudflare-workers"
       }, configured ? 200 : 503, origin, env);
     }
 
     if (request.method === "POST" && url.pathname === "/api/auth/login") {
-      if (!env.ADMIN_PASSCODE || env.ADMIN_PASSCODE.length < 12 || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
+      if (adminPasscode.length < 12 || sessionSecret.length < 32) {
         return json({ error: "AUTH_NOT_CONFIGURED" }, 503, origin, env);
       }
       if (!loginAllowed(ip)) return json({ error: "TOO_MANY_ATTEMPTS", message: "Too many attempts. Try again in 15 minutes." }, 429, origin, env);
       try {
         const body = await readJson(request);
         const passcode = typeof body.passcode === "string" ? body.passcode : "";
-        if (!await safeEqual(passcode, env.ADMIN_PASSCODE)) return json({ error: "INVALID_PASSCODE" }, 401, origin, env);
+        if (!await safeEqual(passcode, adminPasscode)) return json({ error: "INVALID_PASSCODE" }, 401, origin, env);
         loginAttempts.delete(ip);
-        return json({ token: await issueSession(env.SESSION_SECRET), expires_in: SESSION_TTL_SECONDS }, 200, origin, env);
+        return json({ token: await issueSession(sessionSecret), expires_in: SESSION_TTL_SECONDS }, 200, origin, env);
       } catch (error) {
         return json({ error: error instanceof Error && error.message === "BODY_TOO_LARGE" ? "BODY_TOO_LARGE" : "INVALID_JSON" }, 400, origin, env);
       }
     }
 
     if (request.method === "GET" && url.pathname === "/api/scans/runs") {
-      if (!await validSession(request, env.SESSION_SECRET || "")) return json({ error: "AUTH_REQUIRED" }, 401, origin, env);
+      if (!await validSession(request, sessionSecret)) return json({ error: "AUTH_REQUIRED" }, 401, origin, env);
       const system = url.searchParams.get("system") || "";
       const workflow = workflowFor(system);
       if (!workflow) return json({ error: "INVALID_SYSTEM" }, 400, origin, env);
@@ -217,7 +221,7 @@ export default {
     }
 
     if (request.method === "POST" && (url.pathname === "/api/scans/nse-v8" || url.pathname === "/api/scans/ecms")) {
-      if (!await validSession(request, env.SESSION_SECRET || "")) return json({ error: "AUTH_REQUIRED" }, 401, origin, env);
+      if (!await validSession(request, sessionSecret)) return json({ error: "AUTH_REQUIRED" }, 401, origin, env);
       try {
         const body = await readJson(request);
         const system = url.pathname.endsWith("/nse-v8") ? "nse-v8" : "ecms";
