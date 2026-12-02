@@ -192,10 +192,11 @@ const server = createServer(async (req, res) => {
   if (req.method === "POST" && (url.pathname === "/api/scans/nse-v8" || url.pathname === "/api/scans/ecms")) {
     if (!validSession(req)) return send(res, 401, { error: "AUTH_REQUIRED" }, origin);
     try {
+      const body = await readJson(req);
       let inputs: Json | undefined;
       if (url.pathname.endsWith("/nse-v8")) {
-        const body = await readJson(req);
-        const mode = body.scan_mode === "PREMARKET" ? "PREMARKET" : "EOD";
+        const mode = body.scan_mode;
+        if (mode !== "EOD" && mode !== "PREMARKET") return send(res, 400, { error: "INVALID_SCAN_MODE" }, origin);
         inputs = { scan_mode: mode };
       }
       const workflow = url.pathname.endsWith("/nse-v8") ? "nse-test-scheduled.yml" : "ecms-volume-gainers-shadow.yml";
