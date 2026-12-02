@@ -1,0 +1,9 @@
+name = "nse-research-api"
+main = "workers/api/src/index.ts"
+compatibility_date = "2026-12-02"
+workers_dev = true
+
+[vars]
+APP_ORIGIN = "https://digitalmf78-pixel.github.io"
+GITHUB_OWNER = "digitalmf78-pixel"
+GITHUB_REPOSITORY_NAME = "AI-Trading-Bot"
