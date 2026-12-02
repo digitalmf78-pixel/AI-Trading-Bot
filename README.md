@@ -271,3 +271,8 @@ A dedicated, opt-in shadow persistence workflow is the recommended future design
 ## Separate ECMS Volume Gainers project
 
 ECMS is an isolated NSE Volume Gainers fundamental-research workflow. Its complete scope, source hierarchy, mandatory fundamental rules, strong-stock hand-off criteria, reports, roadmap, known gaps and change-control rules are documented in [ECMS Volume Gainers README](docs/ECMS_VOLUME_GAINERS_README.md). Read that document before making any ECMS changes. ECMS must not be confused with the NSE V8 production scanner or IPO V8.
+
+
+## Free dashboard API gateway
+
+The GitHub Pages dashboard can use the optional TypeScript Cloudflare Worker API gateway in [workers/api/src/index.ts](workers/api/src/index.ts). It only authenticates the administrator, dispatches the existing NSE V8 and ECMS GitHub Actions workflows, and reads their run status. It does not execute scanners or store market data. The existing `dashboard-data` branch remains the persistent dashboard data store. See [Cloudflare Workers Free setup](CLOUDFLARE_WORKERS_SETUP.md) for the one-time free-plan setup. Never commit the GitHub token or application secrets.
