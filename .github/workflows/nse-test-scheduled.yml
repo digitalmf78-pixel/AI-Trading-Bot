@@ -78,7 +78,7 @@ permissions:
 jobs:
   nse-test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75 # Scanner plus post-scan audits/backtests/persistence need >45 minutes on full-universe days.
+    timeout-minutes: 360 # Scheduled dispatches can arrive early; wait for the official slot, then complete the scan and audits.
 
     steps:
       - name: Checkout repository
@@ -377,8 +377,57 @@ jobs:
           set -euo pipefail
           python -u signal_history_persistence.py restore
 
+      - name: Wait for the official NSE V8 scheduled slot
+        id: nse_slot
+        if: github.event_name == 'schedule'
+        env:
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          python - <<'PY'
+          from datetime import datetime, time, timedelta
+          from zoneinfo import ZoneInfo
+          import os
+          import time as sleep_module
+          from nse_trading_calendar import is_trading_session, CalendarCoverageError
+
+          schedule = os.getenv("EVENT_SCHEDULE", "")
+          ist = ZoneInfo("Asia/Kolkata")
+          now = datetime.now(ist)
+          slots = {
+              "30 2 * * 1-5": ("PREMARKET", time(8, 0)),
+              "40 16 * * 1-5": ("EOD", time(22, 10)),
+          }
+          allowed = schedule in slots
+          if allowed:
+              mode, slot_time = slots[schedule]
+              should_wait = True
+              if mode == "EOD":
+                  try:
+                      if not is_trading_session(now.date()):
+                          should_wait = False
+                          print("NSE_V8_EOD_WAIT=SKIPPED_NON_TRADING_SESSION")
+                  except CalendarCoverageError as exc:
+                      should_wait = False
+                      print(f"NSE_V8_EOD_WAIT=SKIPPED_CALENDAR_COVERAGE_ERROR:{exc}")
+              target_day = now.date()
+              same_day_target = datetime.combine(target_day, slot_time, tzinfo=ist)
+              if now > same_day_target and (now - same_day_target) > timedelta(hours=12):
+                  from datetime import timedelta as _td
+                  target_day += _td(days=1)
+              target = datetime.combine(target_day, slot_time, tzinfo=ist)
+              if should_wait and now < target:
+                  wait_seconds = (target - now).total_seconds()
+                  print(f"NSE_V8_WAIT_UNTIL_IST={target.isoformat()} WAIT_SECONDS={int(wait_seconds)} MODE={mode}")
+                  while now < target:
+                      sleep_module.sleep(min(60, max(1, (target - now).total_seconds())))
+                      now = datetime.now(ist)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"scan_allowed={'true' if allowed else 'false'}\\n")
+          print(f"NSE_V8_SCHEDULE_SLOT_ALLOWED={allowed} CURRENT_IST={now.isoformat()}")
+          PY
+
       - name: Run NSE Volume Gainer
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.nse_slot.outputs.scan_allowed == 'true')
         id: nse_scan
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
