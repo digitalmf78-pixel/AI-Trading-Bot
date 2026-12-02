@@ -7,3 +7,5 @@
 .stock-detail{margin-top:14px}.stock-detail h3{font-size:14px;margin:0 0 12px}.stock-detail dl{grid-template-columns:minmax(120px,1fr) minmax(120px,2fr)!important}.stock-detail dd{text-align:left!important}.table-wrap tbody tr[data-row-index]{cursor:pointer}.file-chip{text-decoration:none;display:inline-block}.file-chip:hover{border-color:var(--accent);color:#dbe9ff}
 
 .select-control{border:1px solid var(--line);background:#101b2c;color:var(--text);border-radius:8px;padding:8px 11px;font:inherit;font-size:12px;outline:none}.select-control:focus{border-color:var(--accent)}
+
+.rule-links{display:grid;gap:0}.rule-links a{padding:14px 4px;color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line);font-size:13px}.rule-links a:last-child{border-bottom:0}.rule-links a:hover{text-decoration:underline}
