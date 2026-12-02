@@ -19,7 +19,7 @@ jobs:
   route:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 360
     outputs:
       mode: ${{ steps.resolve.outputs.mode }}
       reason: ${{ steps.resolve.outputs.reason }}
@@ -34,21 +34,45 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python - <<'PY'
-          from datetime import datetime, time
+          from datetime import datetime, time, timedelta
           from zoneinfo import ZoneInfo
           from urllib.request import Request, urlopen
           from urllib.parse import urlencode
           import os
+          import time as sleep_module
           event = os.getenv("EVENT_NAME", "")
           schedule = os.getenv("EVENT_SCHEDULE", "")
-          now = datetime.now(ZoneInfo("Asia/Kolkata"))
+          ist = ZoneInfo("Asia/Kolkata")
+          now = datetime.now(ist)
           mode, reason = "skip", "OUTSIDE_ECMS_SCAN_WINDOW"
           if event == "schedule":
+              # GitHub supplies cron in UTC. Convert that exact cron slot to IST,
+              # then wait if the runner was dispatched before the intended NSE slot.
+              parts = schedule.split()
+              target = None
+              if len(parts) == 5 and parts[0].isdigit() and parts[1].isdigit():
+                  utc_minutes = int(parts[1]) * 60 + int(parts[0])
+                  ist_minutes = utc_minutes + 330
+                  target_day = now.date()
+                  if ist_minutes >= 1440:
+                      ist_minutes -= 1440
+                      from datetime import timedelta as _td
+                      target_day += _td(days=1)
+                  target = datetime.combine(
+                      target_day, time(ist_minutes // 60, ist_minutes % 60), tzinfo=ist
+                  )
+              if target and now < target:
+                  wait_seconds = (target - now).total_seconds()
+                  print(f"ECMS_SCHEDULE_WAIT_UNTIL_IST={target.isoformat()} WAIT_SECONDS={int(wait_seconds)}")
+                  while now < target:
+                      sleep_module.sleep(min(60, max(1, (target - now).total_seconds())))
+                      now = datetime.now(ist)
               if schedule in ("50 3 * * *", "55 3 * * *"):
-                  if now.time().replace(tzinfo=None) >= time(12, 0):
-                      mode, reason = "manual-observation", "DELAYED_MORNING_SCHEDULE_ROUTED_TO_MANUAL_OBSERVATION"
-                  else:
+                  target = target or datetime.combine(now.date(), time(9, 20), tzinfo=ist)
+                  if now <= target + timedelta(minutes=15):
                       mode, reason = "morning", ("SCHEDULED_MORNING_0920_IST" if schedule == "50 3 * * *" else "BACKUP_SCHEDULED_MORNING_0925_IST")
+                  else:
+                      mode, reason = "manual-observation", "MORNING_SCHEDULE_ARRIVED_AFTER_OFFICIAL_SLOT"
               elif schedule in ("30 11 * * *", "35 11 * * *"):
                   mode, reason = "eod", ("SCHEDULED_EOD_1700_IST" if schedule == "30 11 * * *" else "BACKUP_SCHEDULED_EOD_1705_IST")
               else:
@@ -222,7 +246,7 @@ jobs:
       - name: Run EOD page research
         id: eod-research
         env:
-          ECMS_EOD_BACKUP_TRIGGER: ${{ github.event.schedule == '15 12 * * 1-5' }}
+          ECMS_EOD_BACKUP_TRIGGER: ${{ github.event.schedule == '35 11 * * *' }}
           PYTHONUNBUFFERED: "1"
           V8_AUTO_FETCH_FUNDAMENTALS: "true"
           V8_FREE_FUNDAMENTAL_SOURCES: "true"
