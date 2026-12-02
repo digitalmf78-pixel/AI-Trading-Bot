@@ -112,6 +112,7 @@ def publish_nse(artifacts: Path, data_root: Path, run: dict):
             "wait_for_data_count": sum("WAIT" in str(r.get("EODWatchlistStatus", "")).upper() for r in rows),
             "row_count": len(rows),
         }
+        shutil.rmtree(target / "reports", ignore_errors=True)
         files = []
         copy_report(artifact, target / "reports", files)
         status = {
@@ -153,22 +154,24 @@ def publish_ecms(artifacts: Path, data_root: Path, run: dict):
     execution = load_json(execution_path) if execution_path else {}
     mode = str(execution.get("mode") or run.get("mode") or "").lower()
     if mode not in {"eod", "morning", "manual-observation"}:
-        # Infer only from exact report filenames; do not guess an absent scan mode.
+        # Infer only from exact report filenames; unknown stays unknown.
         mode = "eod" if find_file(artifacts, "volume_gainers_eod_research.csv") else (
-            "morning" if find_file(artifacts, "volume_gainers_morning_recheck.csv") else "manual-observation"
+            "morning" if find_file(artifacts, "volume_gainers_morning_recheck.csv") else (
+                "manual-observation" if find_file(artifacts, "volume_gainers_manual_observation_recheck.csv") else "unknown"
+            )
         )
     report_name = {
         "eod": "volume_gainers_eod_research.csv",
         "morning": "volume_gainers_morning_recheck.csv",
         "manual-observation": "volume_gainers_manual_observation_recheck.csv",
-    }[mode]
+    }.get(mode)
     page_name = {
         "eod": "volume_gainers_eod_nse_page.csv",
         "morning": "volume_gainers_morning_nse_page.csv",
         "manual-observation": "volume_gainers_manual_observation_nse_page.csv",
-    }[mode]
-    research_path = find_file(artifacts, report_name)
-    page_path = find_file(artifacts, page_name)
+    }.get(mode)
+    research_path = find_file(artifacts, report_name) if report_name else None
+    page_path = find_file(artifacts, page_name) if page_name else None
     summary_name = {
         "eod": "volume_gainers_eod_summary.json",
         "morning": "volume_gainers_morning_summary.json",
@@ -195,6 +198,7 @@ def publish_ecms(artifacts: Path, data_root: Path, run: dict):
             "manual_research": rows if mode == "manual-observation" else [],
             "manual_page": page["rows"] if page and mode == "manual-observation" else [],
         }
+        shutil.rmtree(target / "reports", ignore_errors=True)
         files = []
         copy_report(research_path, target / "reports", files)
         copy_report(page_path, target / "reports", files)
