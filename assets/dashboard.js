@@ -153,6 +153,83 @@
     if (button) { button.disabled = false; button.textContent = "↻ Refresh data"; }
     refreshInProgress = false;
   }
+
+  const API_BASE = String(window.NSE_API_BASE_URL || "").replace(/\\/+$/, "");
+  const SESSION_KEY = "nse_terminal_session";
+  let pendingScanSystem = "";
+  let scanInProgress = false;
+  function setScanStatus(message) {
+    const status = $("refresh-status");
+    if (status) status.textContent = message;
+  }
+  function openAdminDialog(system) {
+    pendingScanSystem = system;
+    if (!API_BASE) {
+      setScanStatus("Cloud Run API URL is not configured yet.");
+      return;
+    }
+    const dialog = $("admin-dialog");
+    $("admin-login-error").textContent = "";
+    $("admin-passcode").value = "";
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else setScanStatus("This browser does not support secure login dialogs.");
+  }
+  async function launchScan(system) {
+    if (scanInProgress) return;
+    if (!API_BASE) return setScanStatus("Cloud Run API URL is not configured yet.");
+    const token = sessionStorage.getItem(SESSION_KEY);
+    if (!token) return openAdminDialog(system);
+    scanInProgress = true;
+    const buttons = document.querySelectorAll('[data-scan-system="' + system + '"]');
+    buttons.forEach(button => { button.disabled = true; });
+    setScanStatus("Sending " + (system === "nse-v8" ? "NSE V8 EOD" : "ECMS") + " trigger…");
+    try {
+      const response = await fetch(API_BASE + "/api/scans/" + system, {
+        method: "POST",
+        headers: { "authorization": "Bearer " + token, "content-type": "application/json" },
+        body: system === "nse-v8" ? JSON.stringify({ scan_mode: "EOD" }) : "{}",
+        cache: "no-store"
+      });
+      const result = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        sessionStorage.removeItem(SESSION_KEY);
+        return openAdminDialog(system);
+      }
+      if (!response.ok) throw new Error(result.message || result.error || ("HTTP " + response.status));
+      setScanStatus(result.message + " Open Scan History or refresh data after the run completes.");
+    } catch (error) {
+      setScanStatus("Scan trigger failed: " + (error instanceof Error ? error.message : "Unknown error"));
+    } finally {
+      scanInProgress = false;
+      buttons.forEach(button => { button.disabled = false; });
+    }
+  }
+  async function authenticateAndRun(event) {
+    event.preventDefault();
+    const passcode = $("admin-passcode").value;
+    const submit = $("admin-login-form").querySelector('button[type="submit"]');
+    submit.disabled = true;
+    $("admin-login-error").textContent = "Authenticating…";
+    try {
+      const response = await fetch(API_BASE + "/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ passcode }),
+        cache: "no-store"
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || result.error || ("HTTP " + response.status));
+      sessionStorage.setItem(SESSION_KEY, result.token);
+      $("admin-dialog").close();
+      const system = pendingScanSystem;
+      pendingScanSystem = "";
+      await launchScan(system);
+    } catch (error) {
+      $("admin-login-error").textContent = error instanceof Error ? error.message : "Authentication failed.";
+    } finally {
+      submit.disabled = false;
+    }
+  }
   function openView(view) {
     state.view=view;
     document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.id==="view-"+view));
@@ -165,6 +242,9 @@
   document.querySelectorAll("[data-open-view]").forEach(el=>el.addEventListener("click",()=>openView(el.dataset.openView)));
   document.querySelectorAll("[data-ecms-mode]").forEach(el=>el.addEventListener("click",()=>{state.ecmsMode=el.dataset.ecmsMode;document.querySelectorAll("[data-ecms-mode]").forEach(b=>b.classList.toggle("active",b===el));renderEcms();}));
   $("refresh-button").addEventListener("click",refresh);
+  document.querySelectorAll("[data-scan-system]").forEach(button=>button.addEventListener("click",()=>launchScan(button.dataset.scanSystem)));
+  $("admin-login-form").addEventListener("submit",authenticateAndRun);
+  $("admin-cancel").addEventListener("click",()=>{$("admin-dialog").close();pendingScanSystem="";});
   $("nse-search").addEventListener("input",renderNse);$("ecms-search").addEventListener("input",renderEcms);$("nse-outcome-horizon").addEventListener("change",renderNse);
   refresh();
   window.setInterval(refresh,60000);
