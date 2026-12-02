@@ -95,7 +95,7 @@
     $("nse-outcome-complete").textContent=complete.length;
     $("nse-outcome-positive").textContent=complete.length?((positive/complete.length)*100).toFixed(1)+"%":"—";
     $("nse-outcome-average").textContent=returns.length?(returns.reduce((a,b)=>a+b,0)/returns.length).toFixed(2)+"%":"—";
-    tableRender("nse-outcomes-head","nse-outcomes-body",outcomes,[["EODDate","Signal date"],["TckrSymb","Symbol"],["HorizonEndDate","Outcome date"],["OutcomeStatus","Status"],["CloseReturnPct","Close return %"],["MFE_Pct","MFE %"],["MAE_Pct","MAE %"],["ObservedSessionCount","Sessions"],["PriceSource","Price source"]]);
+    tableRender("nse-outcomes-head","nse-outcomes-body",outcomes,[["EODDate","Signal date"],["TckrSymb","Symbol"],["EODWatchlistStatus","V8 status"],["V8Score","V8 score"],["HorizonEndDate","Outcome date"],["OutcomeStatus","Status"],["CloseReturnPct","Close return %"],["MFE_Pct","MFE %"],["MAE_Pct","MAE %"],["ObservedSessionCount","Sessions"],["PriceSource","Price source"]]);
     $("nse-health").innerHTML=healthRows(d);
   }
   function renderEcms() {
