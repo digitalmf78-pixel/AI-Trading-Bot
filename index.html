@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="NSE V8 Swing Research and ECMS Volume Gainers dashboards. Research and observation only.">
+  <title>NSE Research Terminal</title>
+  <link rel="stylesheet" href="./assets/dashboard.css">
+  <script defer src="./assets/dashboard.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="./" aria-label="NSE Research Terminal home">
+        <span class="brand-mark">N</span>
+        <span><strong>NSE Research</strong><small>Market intelligence terminal</small></span>
+      </a>
+      <div class="nav-label">WORKSPACES</div>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview"><span>◫</span> Overview</button>
+        <button class="nav-item" data-view="nse-v8"><span>↗</span> NSE V8 Swing</button>
+        <button class="nav-item" data-view="ecms"><span>⌁</span> ECMS Volume Gainers</button>
+        <button class="nav-item" data-view="history"><span>◷</span> Scan History</button>
+        <button class="nav-item" data-view="data-health"><span>◎</span> Data Health</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="status-dot" id="connection-dot"></span>
+        <span id="connection-label">Connecting to published data…</span>
+        <small>Independent workflows · Separate datasets</small>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">INDIA · NSE CASH MARKET</div>
+          <h1 id="page-title">Overview</h1>
+          <p id="page-subtitle">A unified view of two independent research systems.</p>
+        </div>
+        <div class="top-actions">
+          <span class="market-pill"><i></i> Research mode</span>
+          <button class="icon-button" id="refresh-button" title="Refresh data" aria-label="Refresh data">↻</button>
+        </div>
+      </header>
+
+      <section class="notice" id="global-notice">
+        <strong>Research only</strong>
+        <span>No broker connection, order placement, auto-buy or auto-sell. Data is shown with its source and freshness status.</span>
+      </section>
+
+      <section class="view active" id="view-overview">
+        <div class="section-heading"><div><h2>System overview</h2><p>Latest published state from each workflow.</p></div><span class="updated" id="overview-updated">Waiting for data</span></div>
+        <div class="system-grid">
+          <article class="system-card nse-card">
+            <div class="system-card-head"><span class="system-icon">V8</span><span class="system-name">NSE V8 Swing Research</span><span class="pill muted" id="nse-status-pill">NO DATA</span></div>
+            <p class="system-description">Mainboard universe, delivery A/B, liquidity, technical structure, fundamentals and EOD watchlist.</p>
+            <div class="metric-row">
+              <div><strong id="nse-symbol-count">—</strong><small>Watchlist rows</small></div>
+              <div><strong id="nse-asof">—</strong><small>Data date</small></div>
+              <div><strong id="nse-run-time">—</strong><small>Last run</small></div>
+            </div>
+            <button class="text-button" data-open-view="nse-v8">Open NSE V8 workspace →</button>
+          </article>
+          <article class="system-card ecms-card">
+            <div class="system-card-head"><span class="system-icon ecms-icon">EC</span><span class="system-name">ECMS Volume Gainers</span><span class="pill muted" id="ecms-status-pill">NO DATA</span></div>
+            <p class="system-description">Morning and EOD Volume Gainers research, volume-origin evidence, catalysts, fundamentals and risk observations.</p>
+            <div class="metric-row">
+              <div><strong id="ecms-symbol-count">—</strong><small>Research rows</small></div>
+              <div><strong id="ecms-asof">—</strong><small>Data date</small></div>
+              <div><strong id="ecms-run-time">—</strong><small>Last run</small></div>
+            </div>
+            <button class="text-button" data-open-view="ecms">Open ECMS workspace →</button>
+          </article>
+        </div>
+        <div class="section-heading"><div><h2>Latest activity</h2><p>Workflow status is separate from scanner status.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>System</th><th>Run</th><th>Mode</th><th>Workflow</th><th>Scanner</th><th>Completed (IST)</th><th>Details</th></tr></thead><tbody id="activity-table"><tr><td colspan="7" class="empty">No published runs yet.</td></tr></tbody></table></div>
+      </section>
+
+      <section class="view" id="view-nse-v8">
+        <div class="section-heading"><div><h2>NSE V8 · Swing Research</h2><p>Production NSE V8 dataset. ECMS data is not mixed into this workspace.</p></div><span class="pill muted" id="nse-detail-status">NO DATA</span></div>
+        <div class="stats-grid">
+          <div class="stat-card"><small>Watchlist rows</small><strong id="nse-detail-rows">—</strong></div>
+          <div class="stat-card"><small>WATCH</small><strong id="nse-watch-count">—</strong></div>
+          <div class="stat-card"><small>WAIT FOR DATA</small><strong id="nse-wait-count">—</strong></div>
+          <div class="stat-card"><small>Last successful scan</small><strong class="stat-date" id="nse-last-success">—</strong></div>
+        </div>
+        <div class="data-banner" id="nse-data-banner">NSE V8 data has not been published yet.</div>
+        <div class="section-heading"><div><h3>EOD watchlist</h3><p>Rows from the latest available NSE V8 report.</p></div><input class="table-search" id="nse-search" type="search" placeholder="Search symbol…" aria-label="Search NSE V8 symbols"></div>
+        <div class="table-wrap"><table><thead id="nse-table-head"></thead><tbody id="nse-table-body"><tr><td class="empty">No watchlist data available.</td></tr></tbody></table></div>
+        <div class="file-list" id="nse-files"></div>
+      </section>
+
+      <section class="view" id="view-ecms">
+        <div class="section-heading"><div><h2>ECMS · Volume Gainers</h2><p>Independent ECMS research/shadow workflow. It does not change NSE V8 selection.</p></div><span class="pill muted" id="ecms-detail-status">NO DATA</span></div>
+        <div class="mode-switch" role="group" aria-label="ECMS scan mode">
+          <button class="mode-button active" data-ecms-mode="eod">EOD</button>
+          <button class="mode-button" data-ecms-mode="morning">Morning</button>
+          <button class="mode-button" data-ecms-mode="manual-observation">Manual observation</button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><small>Research rows</small><strong id="ecms-detail-rows">—</strong></div>
+          <div class="stat-card"><small>Page rows</small><strong id="ecms-page-rows">—</strong></div>
+          <div class="stat-card"><small>Run mode</small><strong id="ecms-mode-label">—</strong></div>
+          <div class="stat-card"><small>Last successful scan</small><strong class="stat-date" id="ecms-last-success">—</strong></div>
+        </div>
+        <div class="data-banner" id="ecms-data-banner">ECMS data has not been published yet.</div>
+        <div class="section-heading"><div><h3>Stock research</h3><p>Research classifications are evidence labels, not buy/sell signals.</p></div><input class="table-search" id="ecms-search" type="search" placeholder="Search symbol…" aria-label="Search ECMS symbols"></div>
+        <div class="table-wrap"><table><thead id="ecms-table-head"></thead><tbody id="ecms-table-body"><tr><td class="empty">No ECMS research data available.</td></tr></tbody></table></div>
+        <div class="file-list" id="ecms-files"></div>
+      </section>
+
+      <section class="view" id="view-history">
+        <div class="section-heading"><div><h2>Scan history</h2><p>Separate NSE V8 and ECMS execution timelines.</p></div></div>
+        <div class="history-grid">
+          <article class="panel"><h3>NSE V8 runs</h3><div id="nse-history" class="timeline"><p class="empty">No history published.</p></div></article>
+          <article class="panel"><h3>ECMS runs</h3><div id="ecms-history" class="timeline"><p class="empty">No history published.</p></div></article>
+        </div>
+      </section>
+
+      <section class="view" id="view-data-health">
+        <div class="section-heading"><div><h2>Data health & provenance</h2><p>Freshness, workflow state, source files and data quality warnings.</p></div></div>
+        <div class="health-grid">
+          <article class="panel"><h3>NSE V8 data health</h3><dl id="nse-health"><dt>Status</dt><dd>Not published</dd></dl></article>
+          <article class="panel"><h3>ECMS data health</h3><dl id="ecms-health"><dt>Status</dt><dd>Not published</dd></dl></article>
+        </div>
+        <div class="panel integrity-note"><h3>Data integrity rules</h3><ul><li>Old successful data remains labelled with its original date; failed runs do not overwrite it as fresh data.</li><li>Workflow success and scanner success are displayed separately.</li><li>Missing, stale, partial and unverified values are never silently converted to PASS.</li><li>NSE V8 and ECMS reports, histories and caches remain in separate namespaces.</li></ul></div>
+      </section>
+
+      <footer class="footer"><span>NSE Research Terminal</span><span>Open-source · GitHub Actions · GitHub Pages</span><span>Research and observation only</span></footer>
+    </main>
+  </div>
+</body>
+</html>
