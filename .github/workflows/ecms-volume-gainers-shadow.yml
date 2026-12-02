@@ -58,9 +58,12 @@ jobs:
                       ist_minutes -= 1440
                       from datetime import timedelta as _td
                       target_day += _td(days=1)
-                  target = datetime.combine(
-                      target_day, time(ist_minutes // 60, ist_minutes % 60), tzinfo=ist
-                  )
+                  target_time = time(ist_minutes // 60, ist_minutes % 60)
+                  same_day_target = datetime.combine(target_day, target_time, tzinfo=ist)
+                  # A cron slot shortly after midnight UTC can map to the next IST date.
+                  if now > same_day_target and (now - same_day_target) > timedelta(hours=12):
+                      target_day += timedelta(days=1)
+                  target = datetime.combine(target_day, target_time, tzinfo=ist)
               if target and now < target:
                   wait_seconds = (target - now).total_seconds()
                   print(f"ECMS_SCHEDULE_WAIT_UNTIL_IST={target.isoformat()} WAIT_SECONDS={int(wait_seconds)}")
