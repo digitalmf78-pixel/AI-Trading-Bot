@@ -114,3 +114,14 @@ if __name__ == "__main__":
         self.assertEqual(latest["tables"]["signal_outcomes"][0]["CloseReturnPct"], "2.5")
         self.assertTrue(any("signal_log.csv" in item["name"] for item in latest["files"]))
 
+    def test_ecms_unknown_mode_without_artifact_preserves_last_good_data(self):
+        good = self.artifacts / "good" / "outputs" / "ecms"
+        write_csv(good / "volume_gainers_eod_research.csv", [{"TckrSymb": "GOODCO"}])
+        write_json(good / "volume_gainers_eod_summary.json", {"status": "PASS", "eod_date_ist": "2026-12-02"})
+        write_json(good / "ecms_execution_status.json", {"status": "SUCCESS", "mode": "EOD"})
+        publish_ecms(self.artifacts, self.data, self.run)
+        publish_ecms(self.root / "empty-artifacts", self.data, {**self.run, "id": 126})
+        latest = json.loads((self.data / "ecms" / "latest.json").read_text(encoding="utf-8"))
+        self.assertEqual(latest["data_status"]["status"], "STALE")
+        self.assertEqual(latest["tables"]["eod_research"][0]["TckrSymb"], "GOODCO")
+
