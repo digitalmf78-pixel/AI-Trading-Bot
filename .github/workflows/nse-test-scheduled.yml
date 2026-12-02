@@ -73,6 +73,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 permissions:
+  actions: write
   contents: write
 
 jobs:
@@ -952,3 +953,11 @@ jobs:
         run: |
           set -euo pipefail
           python -u telegram_finalizer.py
+      - name: Trigger dashboard publication after successful NSE V8 EOD artifact upload
+        if: success() && steps.nse_scan.outcome == 'success' && steps.artifact_redaction.outcome == 'success' && github.event.schedule != '30 2 * * 1-5' && inputs.scan_mode != 'PREMARKET'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh workflow run dashboard-publish.yml --ref main -f source_run_id="$GITHUB_RUN_ID"
+          echo "DASHBOARD_PUBLISH_DISPATCHED=true SOURCE_RUN_ID=$GITHUB_RUN_ID"
