@@ -1,26 +1,28 @@
 {
   "schema_version": "1.0",
   "system": "ECMS",
-  "generated_at_utc": "2026-12-02T15:47:18Z",
+  "generated_at_utc": "2026-12-02T16:05:30Z",
   "run": {
-    "id": "46440752080",
-    "run_number": 874,
+    "id": "46849754722",
+    "run_number": 926,
     "event": "schedule",
-    "mode": "MANUAL-OBSERVATION",
+    "mode": "EOD",
     "conclusion": "success",
-    "started_at": "2026-11-30T14:35:59Z",
-    "completed_at": "2026-11-30T14:39:43Z",
-    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/46440752080",
-    "scanner_status": "SUCCESS"
+    "started_at": "2026-12-02T09:18:59Z",
+    "completed_at": "2026-12-02T09:19:57Z",
+    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/46849754722",
+    "scanner_status": "SKIPPED"
   },
   "data_status": {
-    "status": "AVAILABLE",
-    "scanner_status": "SUCCESS",
+    "status": "STALE",
+    "scanner_status": "SKIPPED",
     "as_of_date": "2026-11-30",
     "last_success_at": "2026-11-30T14:39:43Z",
     "source": "validated ECMS workflow artifact",
-    "message": "Latest ECMS MANUAL-OBSERVATION research report is available.",
-    "warnings": []
+    "message": "Latest ECMS workflow did not produce a validated research report. Previous successful data is retained with its original date.",
+    "warnings": [
+      "NOT_OFFICIAL_NSE_SESSION_SCAN_SLOT"
+    ]
   },
   "summary": {
     "status": "PASS",
@@ -2927,6 +2929,17 @@
     }
   ],
   "history": [
+    {
+      "id": "46849754722",
+      "run_number": 926,
+      "event": "schedule",
+      "mode": "EOD",
+      "conclusion": "success",
+      "started_at": "2026-12-02T09:18:59Z",
+      "completed_at": "2026-12-02T09:19:57Z",
+      "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/46849754722",
+      "scanner_status": "SKIPPED"
+    },
     {
       "id": "46440752080",
       "run_number": 874,
