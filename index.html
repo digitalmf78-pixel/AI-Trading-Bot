@@ -22,6 +22,8 @@
         <button class="nav-item" data-view="nse-v8"><span>↗</span> NSE V8 Swing</button>
         <button class="nav-item" data-view="ecms"><span>⌁</span> ECMS Volume Gainers</button>
         <button class="nav-item" data-view="history"><span>◷</span> Scan History</button>
+        <button class="nav-item" data-view="paper-trading"><span>▤</span> Paper Trading</button>
+        <button class="nav-item" data-view="strategy-rules"><span>⚙</span> Strategy Rules</button>
         <button class="nav-item" data-view="data-health"><span>◎</span> Data Health</button>
       </nav>
       <div class="sidebar-bottom">
@@ -121,6 +123,16 @@
           <article class="panel"><h3>NSE V8 runs</h3><div id="nse-history" class="timeline"><p class="empty">No history published.</p></div></article>
           <article class="panel"><h3>ECMS runs</h3><div id="ecms-history" class="timeline"><p class="empty">No history published.</p></div></article>
         </div>
+      </section>
+
+      <section class="view" id="view-paper-trading">
+        <div class="section-heading"><div><h2>Paper Trading</h2><p>Simulated portfolio ledger and trade lifecycle.</p></div><span class="pill warn">NOT CONFIGURED</span></div>
+        <article class="panel"><h3>No paper-trading ledger exists in this repository yet</h3><p class="empty">The current NSE V8 signal history records candidate observations and later Bhavcopy outcomes. It is not a simulated portfolio, executed trade list, or paper P&amp;L. This workspace will remain empty until a separate paper-trading ledger and rules are implemented and validated.</p><ul class="integrity-note"><li>No positions or transactions are fabricated from signal rows.</li><li>No broker connection or order placement is available.</li><li>Observed signal outcomes remain in the NSE V8 Signal Outcomes section.</li></ul></article>
+      </section>
+
+      <section class="view" id="view-strategy-rules">
+        <div class="section-heading"><div><h2>Strategy Rules &amp; Documentation</h2><p>Read-only links to the current repository rulebook and data contracts.</p></div></div>
+        <div class="panel rule-links"><a href="./NSE_V8_HYBRID_STRATEGY_MASTER_PARAMETERS_2026-11-09.md">NSE V8 Hybrid Strategy Master Parameters ↗</a><a href="./NSE_V8_DELIVERY_AB_RULES_ADDENDUM_2026-11-07.md">Delivery A/B Rules Addendum ↗</a><a href="./NSE_V8_DATA_CONTRACT_AUDIT_2026-11-10.md">NSE V8 Data Contract Audit ↗</a><a href="./RISK_CONFIG.md">Risk Configuration ↗</a><a href="./STORAGE_RETENTION_POLICY.md">Storage &amp; Retention Policy ↗</a><a href="./DASHBOARD_DATA_CONTRACT.md">Dashboard Data Contract ↗</a></div>
       </section>
 
       <section class="view" id="view-data-health">
