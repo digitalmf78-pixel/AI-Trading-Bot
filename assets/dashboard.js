@@ -82,7 +82,7 @@
     $("nse-last-success").textContent=dateText(status.last_success_at);
     $("nse-data-banner").textContent=d?(status.message||("Data date: "+safe(status.as_of_date)+" · Scanner: "+safe(status.scanner_status)+" · Workflow: "+safe(run.conclusion))):"NSE V8 data has not been published yet.";
     $("nse-data-banner").className="data-banner "+pillClass(status.status);
-    const cols=[["TckrSymb","Symbol"],["EODWatchlistStatus","Watchlist"],["DeliveryCategory","Delivery"],["LiquidityTier","Liquidity"],["RVOL","RVOL"],["SetupType","Setup"],["TrendClassification","Trend"],["FundamentalStatus","Fundamentals"],["FundamentalVerificationStatus","XBRL"],["V8Score","V8 Score"],["ClsPric","Close"]];
+    const cols=[["TckrSymb","Symbol"],["EODWatchlistStatus","Watchlist"],["DeliveryCategory","Delivery"],["LiquidityTier","Liquidity"],["RVOL","RVOL"],["SetupType","Setup"],["TrendClassification","Trend"],["FundamentalAssessmentStatus","Fundamentals"],["PublicationDateStatus","Filing date"],["V8Score","V8 Score"],["ClsPric","Close"]];
     tableRender("nse-table-head","nse-table-body",rows,cols,$("nse-search").value.trim().toLowerCase(),"nse-stock-detail");
     filesRender("nse-files",d?.files);
     $("nse-health").innerHTML=healthRows(d);
@@ -98,7 +98,7 @@
     $("ecms-last-success").textContent=dateText(status.last_success_at);
     $("ecms-data-banner").textContent=d?(status.message||("Data date: "+safe(status.as_of_date)+" · Scanner: "+safe(status.scanner_status)+" · Workflow: "+safe(run.conclusion))):"ECMS data has not been published yet.";
     $("ecms-data-banner").className="data-banner "+pillClass(status.status);
-    const cols=[["TckrSymb","Symbol"],["EODResearchStatus","Research status"],["FundamentalShortlistStatus","Fundamentals"],["FundamentalMetricsCoverageStatus","Metric coverage"],["FundamentalVerificationStatus","XBRL verification"],["RVOL","RVOL"],["ChangePct","Change %"],["NewsResearchStatus","News"],["UpcomingEventsResearchStatus","Events"],["ResearchContinuationStatus","Research continuation"],["MorningStatus","Morning status"]];
+    const cols=state.ecmsMode==="eod" ? [["TckrSymb","Symbol"],["EODResearchStatus","Research status"],["FundamentalShortlistStatus","Fundamentals"],["FundamentalVerificationStatus","XBRL verification"],["FundamentalMetricsCoverageStatus","Metric coverage"],["RVOL","RVOL"],["PageVolume","Page volume"],["LTP","LTP"],["ChangePct","Change %"],["NewsResearchStatus","News"],["UpcomingEventsResearchStatus","Events"],["ResearchContinuationStatus","Research continuation"]] : [["TckrSymb","Symbol"],["MorningStatus","Morning status"],["ConfirmationStatus","Confirmation"],["EODPageVolume","Prior EOD volume"],["MorningPageVolume","Morning volume"],["EODRVOL","EOD RVOL"],["MorningRVOL","Morning RVOL"],["MorningFundamentalGateStatus","Fundamental gate"],["MorningResearchContinuationStatus","Research continuation"],["MorningPageVolumeDataStatus","Page data"]];
     tableRender("ecms-table-head","ecms-table-body",rows,cols,$("ecms-search").value.trim().toLowerCase(),"ecms-stock-detail");
     filesRender("ecms-files",d?.files);
     $("ecms-health").innerHTML=healthRows(d);
