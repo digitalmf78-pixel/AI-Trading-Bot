@@ -61,3 +61,26 @@ def test_collect_historical_days_downloads_only_when_cache_is_incomplete(tmp_pat
         date(2026, 11, 5),
     ]
     assert downloaded_dates == [date(2026, 11, 4)]
+
+def test_collect_historical_days_fills_recent_gap_instead_of_using_older_extra_cache(tmp_path, monkeypatch):
+    monkeypatch.setattr(volume_gainer, "DATA_CACHE_DIR", str(tmp_path))
+    _bhavcopy_row("OLDER", biz_date="2026-11-27").to_csv(tmp_path / "bhavcopy_20261127.csv", index=False)
+    _bhavcopy_row("CACHED", biz_date="2026-11-30").to_csv(tmp_path / "bhavcopy_20261130.csv", index=False)
+    downloaded_dates = []
+
+    def download_recent(day):
+        downloaded_dates.append(day.date())
+        if day.date() == date(2026, 12, 1):
+            return _bhavcopy_row("RECENT", biz_date="2026-12-01")
+        return None
+
+    monkeypatch.setattr(volume_gainer, "download_bhavcopy", download_recent)
+
+    history = volume_gainer.collect_historical_days(date(2026, 12, 2), days=2)
+
+    assert [frame["Date"].iloc[0].date() for frame in history] == [
+        date(2026, 11, 30),
+        date(2026, 12, 1),
+    ]
+    assert downloaded_dates == [date(2026, 12, 1)]
+
