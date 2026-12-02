@@ -28,16 +28,17 @@ No Cloudflare paid plan is required for this design. Do not enable paid add-ons 
 5. Set production branch to **main** and root directory to the repository root (`/`).
 6. Build command: `npm run build`
 7. Deploy command: `npm run deploy`
-8. Save and deploy. Cloudflare Workers Builds will build and deploy the Worker from the GitHub repository on pushes to `main`. No Docker, Cloud Run, Google billing account or Cloudflare API token needs to be added manually for the Git integration's default setup.
-9. Open the deployed Worker → **Settings → Variables and Secrets**. Add these as **Secrets** (not plain text):
+8. In **Settings → Builds**, set build watch paths to only `workers/api/**`, `wrangler.toml`, `package.json`, and `tsconfig.json`. This avoids rebuilding the API whenever scanner/data files change. Disable Preview Builds if you do not need preview deployments.
+9. Save and deploy. Cloudflare Workers Builds will build and deploy the Worker from the GitHub repository on matching pushes to `main`. No Docker, Cloud Run, Google billing account or manually created Cloudflare API token is required for the Git integration's default setup.
+10. Open the deployed Worker → **Settings → Variables and Secrets**. Add these as **Secrets** (not plain text):
    - `GITHUB_TOKEN`: fine-grained GitHub PAT restricted to `digitalmf78-pixel/AI-Trading-Bot`, with **Actions: Read and write** and Metadata read-only. Do not grant Contents write or Administration.
    - `ADMIN_PASSCODE`: a unique random password of at least 12 characters.
    - `SESSION_SECRET`: a separate random secret of at least 32 characters.
-10. Confirm these plain-text variables exist (they are also in `wrangler.toml`):
+11. Confirm these plain-text variables exist (they are also in `wrangler.toml`):
    - `APP_ORIGIN` = `https://digitalmf78-pixel.github.io`
    - `GITHUB_OWNER` = `digitalmf78-pixel`
    - `GITHUB_REPOSITORY_NAME` = `AI-Trading-Bot`
-11. Save the secrets. If Cloudflare prompts for a redeploy, deploy the latest version.
+12. Save the secrets. If Cloudflare prompts for a redeploy, deploy the latest version.
 13. Copy the Worker URL. It should look like `https://nse-research-api.<your-subdomain>.workers.dev`.
 14. Test `https://YOUR-WORKER-URL/api/health`. It should return `status: ok`, `github_configured: true`, and `auth_configured: true`.
 15. Update `assets/backend-config.js` on GitHub `main` with the Worker URL (no trailing slash). The dashboard publisher deploys the updated Pages site.
