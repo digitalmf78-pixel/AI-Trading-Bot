@@ -514,7 +514,7 @@ def collect_historical_days(
     print(f"\nSTEP 3: Loading up to {days} prior trading sessions from Bhavcopy cache...")
 
     os.makedirs(DATA_CACHE_DIR, exist_ok=True)
-    cached_files = []
+    cached_files = {}
     for filename in os.listdir(DATA_CACHE_DIR):
         if not (filename.startswith("bhavcopy_") and filename.endswith(".csv")):
             continue
@@ -526,22 +526,38 @@ def collect_historical_days(
         if cache_date < latest_date:
             try:
                 if is_trading_session(cache_date):
-                    cached_files.append((cache_date, os.path.join(DATA_CACHE_DIR, filename)))
+                    cached_files[cache_date] = os.path.join(DATA_CACHE_DIR, filename)
                 else:
                     print(f"[BHAVCOPY CACHE] Ignoring non-session cache date {cache_date}: {official_session_reason(cache_date)}")
             except CalendarCoverageError as exc:
                 raise RuntimeError(f"WAIT_FOR_DATA: {exc}") from exc
 
-    cached_files.sort(key=lambda item: item[0], reverse=True)
-    historical_by_date = {}
-    # Only dates whose cache file passes content/date validation count as cached.
-    # Corrupt or misdated files remain eligible for a fresh download below.
-    cached_dates = set()
+    # Build the exact latest N official sessions before the current EOD date.
+    # An older extra file must never hide a missing recent session.
+    expected_dates = []
+    current_date = latest_date - timedelta(days=1)
+    attempted_days = 0
+    while len(expected_dates) < days and attempted_days < max_calendar_days:
+        attempted_days += 1
+        try:
+            if is_trading_session(current_date):
+                expected_dates.append(current_date)
+        except CalendarCoverageError as exc:
+            raise RuntimeError(f"WAIT_FOR_DATA: {exc}") from exc
+        current_date -= timedelta(days=1)
 
-    # Fast path: consume already-restored CSVs without calling download_bhavcopy.
-    for cache_date, cache_path in cached_files:
-        if len(historical_by_date) >= days:
-            break
+    if len(expected_dates) < days:
+        raise RuntimeError(
+            f"WAIT_FOR_DATA: official calendar yielded only {len(expected_dates)}/{days} "
+            f"prior sessions within {max_calendar_days} calendar days."
+        )
+
+    historical_by_date = {}
+    # Reuse only files belonging to the exact expected date set.
+    for cache_date in expected_dates:
+        cache_path = cached_files.get(cache_date)
+        if not cache_path:
+            continue
         try:
             raw = pd.read_csv(cache_path)
             validate_bhavcopy_date(raw, cache_date, source=f"Historical cache {cache_path}")
@@ -551,55 +567,49 @@ def collect_historical_days(
             if not clean.empty:
                 clean["Date"] = pd.Timestamp(cache_date)
                 historical_by_date[cache_date] = clean
-                cached_dates.add(cache_date)
         except Exception as exc:
             print(f"[BHAVCOPY CACHE] Invalid cached file {os.path.basename(cache_path)}: {exc}")
 
     print(
-        f"[BHAVCOPY CACHE] Reused {len(historical_by_date)}/{days} required sessions "
+        f"[BHAVCOPY CACHE] Reused {len(historical_by_date)}/{days} exact required sessions "
         f"from {len(cached_files)} dated cache files."
     )
 
-    # Only if the restored cache is incomplete, request missing official NSE sessions.
-    current_date = latest_date - timedelta(days=1)
-    attempted_days = 0
-    while len(historical_by_date) < days and attempted_days < max_calendar_days:
-        attempted_days += 1
-        try:
-            session_is_open = is_trading_session(current_date)
-        except CalendarCoverageError as exc:
-            raise RuntimeError(f"WAIT_FOR_DATA: {exc}") from exc
-        if session_is_open and current_date not in cached_dates:
-            print(
-                f"[BHAVCOPY CACHE] Missing session candidate {current_date} | "
-                f"have {len(historical_by_date)}/{days}; fetching once."
-            )
-            raw = download_bhavcopy(datetime.combine(current_date, datetime.min.time()))
-            if raw is not None and not raw.empty:
-                try:
-                    validate_bhavcopy_date(raw, current_date, source="Downloaded historical Bhavcopy")
-                    clean = prepare_equity_data(raw)
-                    if not clean.empty:
-                        clean["Date"] = pd.Timestamp(current_date)
-                        historical_by_date[current_date] = clean
-                        cached_dates.add(current_date)
-                        print(f"Accepted trading day: {current_date}")
-                except Exception as exc:
-                    print(f"Historical data error for {current_date}: {exc}")
-        current_date -= timedelta(days=1)
+    # Fetch each missing/invalid expected session exactly once; never substitute
+    # an older date just to reach the requested row count.
+    for current_date in expected_dates:
+        if current_date in historical_by_date:
+            continue
+        print(
+            f"[BHAVCOPY CACHE] Missing required session {current_date} | "
+            f"have {len(historical_by_date)}/{days}; fetching official Bhavcopy."
+        )
+        raw = download_bhavcopy(datetime.combine(current_date, datetime.min.time()))
+        if raw is not None and not raw.empty:
+            try:
+                validate_bhavcopy_date(raw, current_date, source="Downloaded historical Bhavcopy")
+                clean = prepare_equity_data(raw)
+                if not clean.empty:
+                    clean["Date"] = pd.Timestamp(current_date)
+                    historical_by_date[current_date] = clean
+                    print(f"Accepted trading day: {current_date}")
+            except Exception as exc:
+                print(f"Historical data error for {current_date}: {exc}")
 
-    historical = [
-        historical_by_date[date]
-        for date in sorted(historical_by_date)
-    ][-days:]
-
-    if len(historical) < days:
+    missing_dates = [day for day in expected_dates if day not in historical_by_date]
+    if missing_dates:
+        sample = ",".join(day.isoformat() for day in missing_dates[:12])
         raise RuntimeError(
-            f"WAIT_FOR_DATA: only {len(historical)}/{days} historical EOD sessions "
-            f"available after cache reuse and {max_calendar_days} calendar-day fallback."
+            f"WAIT_FOR_DATA: exact latest {days} prior official sessions are incomplete; "
+            f"{len(missing_dates)} missing/invalid (sample: {sample}). "
+            "Older cached sessions were not substituted."
         )
 
-    print(f"[BHAVCOPY CACHE] Historical sessions ready: {len(historical)}/{days}.")
+    historical = [
+        historical_by_date[day]
+        for day in sorted(expected_dates)
+    ]
+
     return historical
 
 
