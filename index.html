@@ -7,6 +7,7 @@
   <meta name="description" content="NSE V8 Swing Research and ECMS Volume Gainers dashboards. Research and observation only.">
   <title>NSE Research Terminal</title>
   <link rel="stylesheet" href="./assets/dashboard.css">
+  <script defer src="./assets/backend-config.js"></script>
   <script defer src="./assets/dashboard.js"></script>
 </head>
 <body>
@@ -42,6 +43,8 @@
         </div>
         <div class="top-actions">
           <span class="market-pill"><i></i> Research mode</span>
+          <button class="action-button" data-scan-system="nse-v8" type="button">▶ Run NSE V8 EOD</button>
+          <button class="action-button" data-scan-system="ecms" type="button">▶ Run ECMS</button>
           <button class="action-button secondary" id="refresh-button" title="Fetch latest published dashboard data">↻ Refresh data</button>
           <span class="refresh-status" id="refresh-status" aria-live="polite">Refresh fetches latest published files; scan links open GitHub Actions.</span>
         </div>
@@ -63,7 +66,7 @@
               <div><strong id="nse-asof">—</strong><small>Data date</small></div>
               <div><strong id="nse-run-time">—</strong><small>Last run</small></div>
             </div>
-            <div class="card-actions"><button class="text-button" data-open-view="nse-v8">Open NSE V8 workspace →</button><a class="text-button run-link" href="https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/workflows/nse-test-scheduled.yml" target="_blank" rel="noopener">Run NSE V8 scan ↗</a></div>
+            <div class="card-actions"><button class="text-button" data-open-view="nse-v8">Open NSE V8 workspace →</button><button class="text-button run-link" data-scan-system="nse-v8" type="button">Run NSE V8 scan</button></div>
           </article>
           <article class="system-card ecms-card">
             <div class="system-card-head"><span class="system-icon ecms-icon">EC</span><span class="system-name">ECMS Volume Gainers</span><span class="pill muted" id="ecms-status-pill">NO DATA</span></div>
@@ -73,7 +76,7 @@
               <div><strong id="ecms-asof">—</strong><small>Data date</small></div>
               <div><strong id="ecms-run-time">—</strong><small>Last run</small></div>
             </div>
-            <div class="card-actions"><button class="text-button" data-open-view="ecms">Open ECMS workspace →</button><a class="text-button run-link" href="https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/workflows/ecms-volume-gainers-shadow.yml" target="_blank" rel="noopener">Run ECMS scan ↗</a></div>
+            <div class="card-actions"><button class="text-button" data-open-view="ecms">Open ECMS workspace →</button><button class="text-button run-link" data-scan-system="ecms" type="button">Run ECMS scan</button></div>
           </article>
         </div>
         <div class="section-heading"><div><h2>Latest activity</h2><p>Workflow status is separate from scanner status.</p></div></div>
@@ -147,6 +150,16 @@
         <div class="panel integrity-note"><h3>Data integrity rules</h3><ul><li>Old successful data remains labelled with its original date; failed runs do not overwrite it as fresh data.</li><li>Workflow success and scanner success are displayed separately.</li><li>Missing, stale, partial and unverified values are never silently converted to PASS.</li><li>NSE V8 and ECMS reports, histories and caches remain in separate namespaces.</li></ul></div>
       </section>
 
+      <dialog id="admin-dialog" class="admin-dialog">
+        <form id="admin-login-form">
+          <h2>Admin authentication</h2>
+          <p>Enter the private scan passcode to start a GitHub Actions workflow.</p>
+          <label for="admin-passcode">Admin passcode</label>
+          <input id="admin-passcode" type="password" autocomplete="current-password" required maxlength="128">
+          <p id="admin-login-error" class="admin-login-error" aria-live="polite"></p>
+          <div class="admin-dialog-actions"><button id="admin-cancel" class="action-button secondary" type="button">Cancel</button><button class="action-button" type="submit">Authenticate &amp; run</button></div>
+        </form>
+      </dialog>
       <footer class="footer"><span>NSE Research Terminal</span><span>Open-source · GitHub Actions · GitHub Pages</span><span>Research and observation only</span></footer>
     </main>
   </div>
