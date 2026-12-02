@@ -85,6 +85,17 @@
     const cols=[["TckrSymb","Symbol"],["EODWatchlistStatus","Watchlist"],["DeliveryCategory","Delivery"],["LiquidityTier","Liquidity"],["RVOL","RVOL"],["SetupType","Setup"],["TrendClassification","Trend"],["FundamentalAssessmentStatus","Fundamentals"],["PublicationDateStatus","Filing date"],["V8Score","V8 Score"],["ClsPric","Close"]];
     tableRender("nse-table-head","nse-table-body",rows,cols,$("nse-search").value.trim().toLowerCase(),"nse-stock-detail");
     filesRender("nse-files",d?.files);
+    const allOutcomes=rowsOf(d,"signal_outcomes");
+    const horizon=String($("nse-outcome-horizon")?.value||"5");
+    const outcomes=allOutcomes.filter(row=>String(row.HorizonSessions)===horizon);
+    const complete=outcomes.filter(row=>String(row.OutcomeStatus||"").toUpperCase()==="COMPLETE");
+    const positive=complete.filter(row=>Number(row.CloseReturnPct)>0).length;
+    const returns=complete.map(row=>Number(row.CloseReturnPct)).filter(Number.isFinite);
+    $("nse-outcome-count").textContent=outcomes.length;
+    $("nse-outcome-complete").textContent=complete.length;
+    $("nse-outcome-positive").textContent=complete.length?((positive/complete.length)*100).toFixed(1)+"%":"—";
+    $("nse-outcome-average").textContent=returns.length?(returns.reduce((a,b)=>a+b,0)/returns.length).toFixed(2)+"%":"—";
+    tableRender("nse-outcomes-head","nse-outcomes-body",outcomes,[["EODDate","Signal date"],["TckrSymb","Symbol"],["HorizonEndDate","Outcome date"],["OutcomeStatus","Status"],["CloseReturnPct","Close return %"],["MFE_Pct","MFE %"],["MAE_Pct","MAE %"],["ObservedSessionCount","Sessions"],["PriceSource","Price source"]]);
     $("nse-health").innerHTML=healthRows(d);
   }
   function renderEcms() {
@@ -138,7 +149,7 @@
   document.querySelectorAll("[data-open-view]").forEach(el=>el.addEventListener("click",()=>openView(el.dataset.openView)));
   document.querySelectorAll("[data-ecms-mode]").forEach(el=>el.addEventListener("click",()=>{state.ecmsMode=el.dataset.ecmsMode;document.querySelectorAll("[data-ecms-mode]").forEach(b=>b.classList.toggle("active",b===el));renderEcms();}));
   $("refresh-button").addEventListener("click",refresh);
-  $("nse-search").addEventListener("input",renderNse);$("ecms-search").addEventListener("input",renderEcms);
+  $("nse-search").addEventListener("input",renderNse);$("ecms-search").addEventListener("input",renderEcms);$("nse-outcome-horizon").addEventListener("change",renderNse);
   refresh();
   window.setInterval(refresh,60000);
 })();
