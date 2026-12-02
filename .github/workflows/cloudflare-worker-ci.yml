@@ -1,0 +1,47 @@
+name: Cloudflare Worker API CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "workers/api/**"
+      - "wrangler.toml"
+      - "package.json"
+      - "tsconfig.json"
+      - "assets/dashboard.js"
+      - "assets/backend-config.js"
+      - "index.html"
+      - ".github/workflows/cloudflare-worker-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "workers/api/**"
+      - "wrangler.toml"
+      - "package.json"
+      - "tsconfig.json"
+      - "assets/dashboard.js"
+      - "assets/backend-config.js"
+      - "index.html"
+      - ".github/workflows/cloudflare-worker-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worker-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript type check
+        run: npm run typecheck
+      - name: Validate Worker bundle
+        run: npm run check
+      - name: Validate dashboard JavaScript
+        run: node --check assets/dashboard.js && node --check assets/backend-config.js
