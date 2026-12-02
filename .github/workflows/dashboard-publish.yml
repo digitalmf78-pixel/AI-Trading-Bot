@@ -15,7 +15,6 @@ on:
       - "NSE Data Test"
       - "ECMS NSE VOLUME GAINERS - AUTO ROUTED SCANS"
     types: [completed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       source_run_id:
@@ -36,8 +35,18 @@ jobs:
       cancel-in-progress: false
     if: >-
       github.event_name != 'workflow_run' ||
-      github.event.workflow_run.event == 'schedule' ||
-      github.event.workflow_run.event == 'workflow_dispatch'
+      (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        (
+          github.event.workflow_run.event == 'schedule' ||
+          github.event.workflow_run.event == 'workflow_dispatch'
+        ) &&
+        contains(
+          fromJSON('["NSE Data Test","ECMS NSE VOLUME GAINERS - AUTO ROUTED SCANS"]'),
+          github.event.workflow_run.name
+        )
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
@@ -67,6 +76,10 @@ jobs:
           if [ "$EVENT_NAME" = "workflow_run" ]; then
             printf '%s' "$RUN_PAYLOAD" > /tmp/dashboard-run.json
             NAME="$WORKFLOW_NAME"
+            CONCLUSION="$(python -c 'import json;print(json.load(open("/tmp/dashboard-run.json")).get("conclusion",""))')"
+            BRANCH="$(python -c 'import json;print(json.load(open("/tmp/dashboard-run.json")).get("head_branch",""))')"
+            [ "$CONCLUSION" = "success" ] || { echo "Refusing non-success source run: $CONCLUSION"; exit 1; }
+            [ "$BRANCH" = "main" ] || { echo "Refusing source run outside main: $BRANCH"; exit 1; }
           else
             [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "source_run_id must be numeric"; exit 1; }
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" > /tmp/dashboard-run.json
@@ -88,13 +101,21 @@ jobs:
 
       - name: Download source workflow artifacts
         if: github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.source_run_id != '')
-        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           run-id: ${{ steps.source.outputs.source_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           path: /tmp/dashboard-artifacts
+
+      - name: Verify downloaded source artifacts
+        if: github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.source_run_id != '')
+        run: |
+          set -euo pipefail
+          test -d /tmp/dashboard-artifacts
+          FILE_COUNT="$(find /tmp/dashboard-artifacts -type f | wc -l)"
+          echo "DASHBOARD_SOURCE_ARTIFACT_FILES=$FILE_COUNT"
+          [ "$FILE_COUNT" -gt 0 ] || { echo "Source run has no downloadable artifacts; refusing to publish stale data."; exit 1; }
 
       - name: Prepare run metadata
         if: github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.source_run_id != '')
