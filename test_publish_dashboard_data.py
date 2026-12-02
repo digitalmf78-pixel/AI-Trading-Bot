@@ -97,9 +97,6 @@ class DashboardPublisherTests(unittest.TestCase):
         self.assertEqual(latest["tables"]["eod_research"][0]["TckrSymb"], "GOODCO")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_nse_publishes_durable_signal_and_outcome_history(self):
         report = self.artifacts / "nse-v8-reports-123" / "outputs" / "v8_eod_watchlist.csv"
         write_csv(report, [{"TckrSymb": "ABC", "EODWatchlistStatus": "WATCH"}])
@@ -125,3 +122,6 @@ if __name__ == "__main__":
         self.assertEqual(latest["data_status"]["status"], "STALE")
         self.assertEqual(latest["tables"]["eod_research"][0]["TckrSymb"], "GOODCO")
 
+
+if __name__ == "__main__":
+    unittest.main()
