@@ -125,7 +125,7 @@ def copy_report(path: Path | None, destination: Path, files: list):
     shutil.copyfile(path, target)
     files.append({"name": path.name, "path": str(target).replace("\\", "/")})
 
-def publish_nse(artifacts: Path, data_root: Path, run: dict):
+def publish_nse(artifacts: Path, data_root: Path, run: dict, signal_log: Path | None = None, signal_outcomes: Path | None = None):
     target = data_root / "nse-v8"
     old = load_json(target / "latest.json")
     artifact = find_file(artifacts, "v8_eod_watchlist.csv")
@@ -146,6 +146,11 @@ def publish_nse(artifacts: Path, data_root: Path, run: dict):
         shutil.rmtree(target / "reports", ignore_errors=True)
         files = []
         copy_report(artifact, target / "reports", files)
+        signal_log_data = read_csv(signal_log, ["EODDate", "TckrSymb", "EODWatchlistStatus", "DeliveryCategory", "LiquidityTier", "RVOL", "SetupType", "TrendClassification", "RelativeStrengthNifty", "V8Score", "EntryZoneLow", "EntryZoneHigh", "StopLoss", "Target/RiskReward", "ClsPric", "Result5D", "Result10D", "Result20D", "MFE", "MAE"])
+        signal_outcome_data = read_csv(signal_outcomes, ["EODDate", "TckrSymb", "HorizonSessions", "OutcomeStatus", "HorizonEndDate", "EntryReference", "EntryReferenceType", "CloseReturnPct", "MFE_Pct", "MAE_Pct", "ObservedSessionCount", "PriceSource", "FeesSlippageAssumption"])
+        tables = {"watchlist": rows, "signal_history": signal_log_data["rows"] if signal_log_data else [], "signal_outcomes": signal_outcome_data["rows"] if signal_outcome_data else []}
+        copy_report(signal_log, target / "history", files)
+        copy_report(signal_outcomes, target / "history", files)
         status = {
             "status": "AVAILABLE", "scanner_status": scanner_status,
             "as_of_date": asof, "last_success_at": entry["completed_at"],
@@ -156,7 +161,7 @@ def publish_nse(artifacts: Path, data_root: Path, run: dict):
         payload = {
             "schema_version": SCHEMA_VERSION, "system": "NSE_V8",
             "generated_at_utc": iso_now(), "run": entry, "data_status": status,
-            "summary": summary, "tables": {"watchlist": rows},
+            "summary": summary, "tables": tables,
             "files": files, "history": history,
         }
     else:
@@ -269,10 +274,12 @@ def main():
     parser.add_argument("--data-root", default="data", type=Path)
     parser.add_argument("--run-json", required=True, type=Path)
     parser.add_argument("--system", choices=("NSE_V8", "ECMS"), required=True)
+    parser.add_argument("--signal-log", type=Path)
+    parser.add_argument("--signal-outcomes", type=Path)
     args = parser.parse_args()
     run = load_json(args.run_json)
     if args.system == "NSE_V8":
-        publish_nse(args.artifacts, args.data_root, run)
+        publish_nse(args.artifacts, args.data_root, run, args.signal_log, args.signal_outcomes)
     else:
         publish_ecms(args.artifacts, args.data_root, run)
     print(f"DASHBOARD_DATA_PUBLISHED={args.system}")
