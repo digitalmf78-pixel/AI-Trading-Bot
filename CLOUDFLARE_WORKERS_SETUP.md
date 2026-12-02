@@ -38,9 +38,9 @@ No Cloudflare paid plan is required for this design. Do not enable paid add-ons 
    - `GITHUB_OWNER` = `digitalmf78-pixel`
    - `GITHUB_REPOSITORY_NAME` = `AI-Trading-Bot`
 11. Save the secrets. If Cloudflare prompts for a redeploy, deploy the latest version.
-12. Copy the Worker URL. It should look like `https://nse-research-api.<your-subdomain>.workers.dev`.
-13. Test `https://YOUR-WORKER-URL/api/health`. It should return `status: ok`, `github_configured: true`, and `auth_configured: true`.
-14. Update `assets/backend-config.js` on GitHub `main` with the Worker URL (no trailing slash). The dashboard publisher deploys the updated Pages site.
+13. Copy the Worker URL. It should look like `https://nse-research-api.<your-subdomain>.workers.dev`.
+14. Test `https://YOUR-WORKER-URL/api/health`. It should return `status: ok`, `github_configured: true`, and `auth_configured: true`.
+15. Update `assets/backend-config.js` on GitHub `main` with the Worker URL (no trailing slash). The dashboard publisher deploys the updated Pages site.
 
 Official Cloudflare Git connection guide:
 https://developers.cloudflare.com/workers/ci-cd/builds/
