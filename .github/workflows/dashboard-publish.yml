@@ -134,7 +134,7 @@ jobs:
           echo "DASHBOARD_SITE_FILES=$(find /tmp/nse-research-site -type f | wc -l)"
 
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload static dashboard
         uses: actions/upload-pages-artifact@v4
