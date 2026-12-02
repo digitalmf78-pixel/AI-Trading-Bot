@@ -148,7 +148,11 @@ def publish_nse(artifacts: Path, data_root: Path, run: dict, signal_log: Path | 
         copy_report(artifact, target / "reports", files)
         signal_log_data = read_csv(signal_log, ["EODDate", "TckrSymb", "EODWatchlistStatus", "DeliveryCategory", "LiquidityTier", "RVOL", "SetupType", "TrendClassification", "RelativeStrengthNifty", "V8Score", "EntryZoneLow", "EntryZoneHigh", "StopLoss", "Target/RiskReward", "ClsPric", "Result5D", "Result10D", "Result20D", "MFE", "MAE"])
         signal_outcome_data = read_csv(signal_outcomes, ["EODDate", "TckrSymb", "HorizonSessions", "OutcomeStatus", "HorizonEndDate", "EntryReference", "EntryReferenceType", "CloseReturnPct", "MFE_Pct", "MAE_Pct", "ObservedSessionCount", "PriceSource", "FeesSlippageAssumption"])
-        tables = {"watchlist": rows, "signal_history": signal_log_data["rows"] if signal_log_data else [], "signal_outcomes": signal_outcome_data["rows"] if signal_outcome_data else []}
+        signal_history_rows = signal_log_data["rows"] if signal_log_data else []
+        signal_outcome_rows = signal_outcome_data["rows"] if signal_outcome_data else []
+        signal_history_rows.sort(key=lambda row: (row.get("EODDate", ""), row.get("TckrSymb", "")), reverse=True)
+        signal_outcome_rows.sort(key=lambda row: (row.get("EODDate", ""), row.get("TckrSymb", ""), row.get("HorizonSessions", "")), reverse=True)
+        tables = {"watchlist": rows, "signal_history": signal_history_rows, "signal_outcomes": signal_outcome_rows}
         copy_report(signal_log, target / "history", files)
         copy_report(signal_outcomes, target / "history", files)
         status = {
