@@ -152,11 +152,11 @@ const server = createServer(async (req, res) => {
 
   if (origin && origin !== APP_ORIGIN) return send(res, 403, { error: "ORIGIN_NOT_ALLOWED" });
   if (req.method === "GET" && url.pathname === "/api/health") {
-    return send(res, 200, { status: "ok", github_configured: Boolean(GITHUB_TOKEN), auth_configured: Boolean(ADMIN_PASSCODE && SESSION_SECRET) }, origin);
+    return send(res, 200, { status: "ok", github_configured: Boolean(GITHUB_TOKEN), auth_configured: Boolean(ADMIN_PASSCODE.length >= 12 && SESSION_SECRET.length >= 32) }, origin);
   }
 
   if (req.method === "POST" && url.pathname === "/api/auth/login") {
-    if (!ADMIN_PASSCODE || !SESSION_SECRET) return send(res, 503, { error: "AUTH_NOT_CONFIGURED" }, origin);
+    if (ADMIN_PASSCODE.length < 12 || SESSION_SECRET.length < 32) return send(res, 503, { error: "AUTH_NOT_CONFIGURED" }, origin);
     const ip = clientIp(req);
     if (!loginAllowed(ip)) return send(res, 429, { error: "TOO_MANY_ATTEMPTS", message: "Too many attempts. Try again in 15 minutes." }, origin);
     try {
