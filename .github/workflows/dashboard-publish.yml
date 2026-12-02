@@ -17,6 +17,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Optional successful NSE V8 or ECMS source run ID to backfill into the dashboard"
+        required: false
+        type: string
 
 permissions:
   actions: read
@@ -48,50 +53,59 @@ jobs:
       - name: Test dashboard data publisher
         run: python -m unittest -v test_publish_dashboard_data
 
-      - name: Identify source workflow
+      - name: Resolve source workflow run
         id: source
-        if: github.event_name == 'workflow_run'
+        if: github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.source_run_id != '')
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.source_run_id }}
+          EVENT_NAME: ${{ github.event_name }}
           WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
         run: |
-          if [ "$WORKFLOW_NAME" = "NSE Data Test" ]; then
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            printf '%s' '${{ toJSON(github.event.workflow_run) }}' > /tmp/dashboard-run.json
+            NAME="$WORKFLOW_NAME"
+          else
+            [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "source_run_id must be numeric"; exit 1; }
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" > /tmp/dashboard-run.json
+            NAME="$(python -c 'import json;print(json.load(open("/tmp/dashboard-run.json"))["name"])')"
+            CONCLUSION="$(python -c 'import json;print(json.load(open("/tmp/dashboard-run.json")).get("conclusion",""))')"
+            BRANCH="$(python -c 'import json;print(json.load(open("/tmp/dashboard-run.json")).get("head_branch",""))')"
+            [ "$CONCLUSION" = "success" ] || { echo "Refusing to backfill non-success source run: $CONCLUSION"; exit 1; }
+            [ "$BRANCH" = "main" ] || { echo "Refusing source run outside main: $BRANCH"; exit 1; }
+          fi
+          if [ "$NAME" = "NSE Data Test" ]; then
             echo "system=NSE_V8" >> "$GITHUB_OUTPUT"
-          elif [ "$WORKFLOW_NAME" = "ECMS NSE VOLUME GAINERS - AUTO ROUTED SCANS" ]; then
+          elif [ "$NAME" = "ECMS NSE VOLUME GAINERS - AUTO ROUTED SCANS" ]; then
             echo "system=ECMS" >> "$GITHUB_OUTPUT"
           else
-            echo "Unsupported source workflow: $WORKFLOW_NAME"
+            echo "Unsupported source workflow: $NAME"
             exit 1
           fi
+          echo "source_run_id=$SOURCE_RUN_ID" >> "$GITHUB_OUTPUT"
 
       - name: Download source workflow artifacts
-        if: github.event_name == 'workflow_run'
+        if: github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.source_run_id != '')
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ steps.source.outputs.source_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           path: /tmp/dashboard-artifacts
 
       - name: Prepare run metadata
-        if: github.event_name == 'workflow_run'
-        env:
-          RUN_PAYLOAD: ${{ toJSON(github.event.workflow_run) }}
+        if: github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.source_run_id != '')
         run: |
           mkdir -p /tmp/dashboard-artifacts
-          python - <<'PY'
-          import json, os
-          payload = json.loads(os.environ["RUN_PAYLOAD"])
-          with open("/tmp/dashboard-run.json", "w", encoding="utf-8") as handle:
-              json.dump(payload, handle, ensure_ascii=False)
-          PY
           cp scripts/publish_dashboard_data.py /tmp/publish_dashboard_data.py
           for file in data/signal_history/signal_log.csv data/signal_history/signal_outcomes.csv; do
             if [ -f "$file" ]; then cp "$file" "/tmp/dashboard-$(basename "$file")"; fi
           done
 
       - name: Persist validated data to isolated dashboard-data branch
-        if: github.event_name == 'workflow_run'
+        if: github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.source_run_id != '')
         env:
           SYSTEM: ${{ steps.source.outputs.system }}
         run: |
