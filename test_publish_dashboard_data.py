@@ -44,8 +44,11 @@ class DashboardPublisherTests(unittest.TestCase):
         self.assertEqual(first["tables"]["watchlist"][0]["TckrSymb"], "ABC")
         self.assertNotIn("PositionSize", first["tables"]["watchlist"][0])
 
+        failed_artifacts = self.root / "failed-artifacts"
+        write_csv(failed_artifacts / "nse-v8-reports-124" / "outputs" / "v8_eod_watchlist.csv",
+                  [{"TckrSymb": "BADCO", "EODWatchlistStatus": "WATCH"}])
         failed_run = {**self.run, "id": 124, "conclusion": "failure"}
-        publish_nse(self.root / "empty", self.data, failed_run)
+        publish_nse(failed_artifacts, self.data, failed_run)
         second = json.loads(latest_path.read_text(encoding="utf-8"))
         self.assertEqual(second["data_status"]["status"], "STALE")
         self.assertEqual(second["tables"]["watchlist"][0]["TckrSymb"], "ABC")
