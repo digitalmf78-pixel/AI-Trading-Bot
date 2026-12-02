@@ -117,9 +117,9 @@ async function github(path: string, method = "GET", body?: Json): Promise<{ stat
 
 async function dispatchWorkflow(workflow: string, inputs?: Json): Promise<{ ok: boolean; status: number; message: string }> {
   const workflowPath = encodeURIComponent(workflow);
-  const runs = await github(`/repos/${OWNER}/${REPOSITORY}/actions/workflows/${workflowPath}/runs?branch=main&status=in_progress&per_page=1`);
+  const runs = await github(`/repos/${OWNER}/${REPOSITORY}/actions/workflows/${workflowPath}/runs?branch=main&per_page=20`);
   if (runs.status !== 200) return { ok: false, status: 502, message: "Could not verify current workflow status on GitHub." };
-  if (Array.isArray(runs.data?.workflow_runs) && runs.data.workflow_runs.length > 0) {
+  if (Array.isArray(runs.data?.workflow_runs) && runs.data.workflow_runs.some((run: any) => run.status === "queued" || run.status === "in_progress")) {
     return { ok: false, status: 409, message: "A scan for this system is already running." };
   }
   const dispatched = await github(`/repos/${OWNER}/${REPOSITORY}/actions/workflows/${workflowPath}/dispatches`, "POST", {
