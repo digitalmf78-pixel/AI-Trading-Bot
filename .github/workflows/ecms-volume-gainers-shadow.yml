@@ -24,6 +24,14 @@ jobs:
       mode: ${{ steps.resolve.outputs.mode }}
       reason: ${{ steps.resolve.outputs.reason }}
     steps:
+      - name: Checkout official NSE calendar
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          sparse-checkout: |
+            nse_trading_calendar.py
+            data/inputs/nse_trading_calendar.json
+
       - name: Resolve one-click ECMS scan mode using IST clock and official schedule
         id: resolve
         env:
@@ -40,46 +48,52 @@ jobs:
           from urllib.parse import urlencode
           import os
           import time as sleep_module
+          from nse_trading_calendar import is_trading_session, expected_scan_time, CalendarCoverageError
           event = os.getenv("EVENT_NAME", "")
           schedule = os.getenv("EVENT_SCHEDULE", "")
           ist = ZoneInfo("Asia/Kolkata")
           now = datetime.now(ist)
           mode, reason = "skip", "OUTSIDE_ECMS_SCAN_WINDOW"
           if event == "schedule":
-              # GitHub supplies cron in UTC. Convert that exact cron slot to IST,
-              # then wait if the runner was dispatched before the intended NSE slot.
-              parts = schedule.split()
-              target = None
-              if len(parts) == 5 and parts[0].isdigit() and parts[1].isdigit():
-                  utc_minutes = int(parts[1]) * 60 + int(parts[0])
-                  ist_minutes = utc_minutes + 330
-                  target_day = now.date()
-                  if ist_minutes >= 1440:
-                      ist_minutes -= 1440
-                      from datetime import timedelta as _td
-                      target_day += _td(days=1)
-                  target_time = time(ist_minutes // 60, ist_minutes % 60)
-                  same_day_target = datetime.combine(target_day, target_time, tzinfo=ist)
-                  # A cron slot shortly after midnight UTC can map to the next IST date.
-                  if now > same_day_target and (now - same_day_target) > timedelta(hours=12):
-                      target_day += timedelta(days=1)
-                  target = datetime.combine(target_day, target_time, tzinfo=ist)
-              if target and now < target:
-                  wait_seconds = (target - now).total_seconds()
-                  print(f"ECMS_SCHEDULE_WAIT_UNTIL_IST={target.isoformat()} WAIT_SECONDS={int(wait_seconds)}")
-                  while now < target:
-                      sleep_module.sleep(min(60, max(1, (target - now).total_seconds())))
-                      now = datetime.now(ist)
-              if schedule in ("50 3 * * *", "55 3 * * *"):
-                  target = target or datetime.combine(now.date(), time(9, 20), tzinfo=ist)
-                  if now <= target + timedelta(minutes=15):
-                      mode, reason = "morning", ("SCHEDULED_MORNING_0920_IST" if schedule == "50 3 * * *" else "BACKUP_SCHEDULED_MORNING_0925_IST")
+              try:
+                  if not is_trading_session(now.date()):
+                      reason = "NOT_OFFICIAL_NSE_TRADING_SESSION"
                   else:
-                      mode, reason = "manual-observation", "MORNING_SCHEDULE_ARRIVED_AFTER_OFFICIAL_SLOT"
-              elif schedule in ("30 11 * * *", "35 11 * * *"):
-                  mode, reason = "eod", ("SCHEDULED_EOD_1700_IST" if schedule == "30 11 * * *" else "BACKUP_SCHEDULED_EOD_1705_IST")
-              else:
-                  reason = "UNRECOGNIZED_ECMS_SCHEDULE"
+                      cron_parts = schedule.split()
+                      cron_ist_minutes = None
+                      if len(cron_parts) == 5 and cron_parts[0].isdigit() and cron_parts[1].isdigit():
+                          cron_ist_minutes = (int(cron_parts[1]) * 60 + int(cron_parts[0]) + 330) % 1440
+                      candidate = None
+                      for candidate_mode in ("morning", "eod"):
+                          official_time = expected_scan_time(now.date(), candidate_mode)
+                          if not official_time or cron_ist_minutes is None:
+                              continue
+                          hour, minute = (int(part) for part in official_time.split(":"))
+                          official_minutes = hour * 60 + minute
+                          if abs(cron_ist_minutes - official_minutes) <= 5:
+                              candidate = (candidate_mode, official_time)
+                              break
+                      if candidate is None:
+                          reason = "SCHEDULE_DOES_NOT_MATCH_OFFICIAL_NSE_SCAN_SLOT"
+                      else:
+                          candidate_mode, official_time = candidate
+                          hour, minute = (int(part) for part in official_time.split(":"))
+                          target = datetime.combine(now.date(), time(hour, minute), tzinfo=ist)
+                          if now < target:
+                              wait_seconds = (target - now).total_seconds()
+                              print(f"ECMS_SCHEDULE_WAIT_UNTIL_IST={target.isoformat()} WAIT_SECONDS={int(wait_seconds)}")
+                              while now < target:
+                                  sleep_module.sleep(min(60, max(1, (target - now).total_seconds())))
+                                  now = datetime.now(ist)
+                          if candidate_mode == "morning":
+                              if now <= target + timedelta(minutes=15):
+                                  mode, reason = "morning", "SCHEDULED_OFFICIAL_MORNING_SLOT"
+                              else:
+                                  mode, reason = "manual-observation", "MORNING_SCHEDULE_ARRIVED_AFTER_OFFICIAL_SLOT"
+                          else:
+                              mode, reason = "eod", "SCHEDULED_OFFICIAL_EOD_SLOT"
+              except CalendarCoverageError as exc:
+                  reason = "OFFICIAL_NSE_CALENDAR_COVERAGE_UNAVAILABLE: " + str(exc)
           elif event == "workflow_dispatch":
               current = now.time().replace(tzinfo=None)
               if current >= time(17, 0):
