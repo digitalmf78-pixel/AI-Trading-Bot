@@ -11,6 +11,7 @@ on:
     - cron: "30 11 * * *" # 17:00 IST EOD primary
     - cron: "35 11 * * *" # 17:05 IST EOD backup trigger
 permissions:
+  actions: write
   contents: read
 concurrency:
   group: ecms-volume-gainers-shadow
@@ -518,6 +519,14 @@ jobs:
           else:
               print(f"ECMS EOD NSE page CSV unavailable; scan/report may have failed before page export: {page_csv}")
           PY
+      - name: Trigger dashboard publication after successful ECMS EOD artifact upload
+        if: success() && needs.route.outputs.mode == 'eod'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh workflow run dashboard-publish.yml --ref main -f source_run_id="$GITHUB_RUN_ID"
+          echo "DASHBOARD_PUBLISH_DISPATCHED=true SOURCE_RUN_ID=$GITHUB_RUN_ID"
   morning:
     needs: route
     if: needs.route.outputs.mode == 'morning' || needs.route.outputs.mode == 'manual-observation'
