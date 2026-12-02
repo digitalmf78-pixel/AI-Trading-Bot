@@ -13,30 +13,52 @@ MAX_HISTORY = 200
 MAX_ROWS = 10000
 
 NSE_COLUMNS = [
-    "TckrSymb", "EODWatchlistStatus", "EODWatchlistReason", "DeliveryCategory",
-    "DeliveryFilterStatus", "LiquidityTier", "LiquidityStatus", "RVOL",
-    "SetupType", "TrendClassification", "RelativeStrengthNifty", "V8Score",
-    "SectorStrengthStatus", "MarketRegimeStatus", "FundamentalStatus",
-    "FundamentalVerificationStatus", "FundamentalMetricsCoverageStatus",
-    "RevenueGrowth", "ProfitGrowth", "ROE", "ROCE", "DebtEquity",
-    "InterestCoverage", "OperatingCashFlow", "RSI", "EMA44", "Support",
-    "Resistance", "StopLoss", "TargetPrice", "RiskReward", "ClsPric", "AsOfDate", "EODDate",
+    "TckrSymb", "EODWatchlistStatus", "EODWatchlistReason",
+    "DeliveryCategory", "DeliveryFilterStatus", "DeliveryAConsecutivePassCount30D",
+    "DeliveryBCount30DDisplay", "Delivery5DCategoryAStatus", "Delivery5DCategoryBStatus",
+    "LiquidityTier", "LiquidityStatus", "LiquidityFilterStatus", "RVOL", "RVOLStatus",
+    "SetupType", "TrendClassification", "RelativeStrengthNifty", "RSNiftyClassification",
+    "V8Score", "V8ScoreCoveragePct", "SectorStrengthStatus", "MarketRegimeStatus",
+    "FundamentalStatus", "FundamentalAssessmentStatus", "FundamentalReason",
+    "FundamentalAsOfDate", "FundamentalSource", "PublicationDateStatus",
+    "MetricPeriodAlignmentStatus", "FundamentalMetricsCompletenessPct",
+    "RevenueGrowthPct", "ProfitGrowthPct", "ROEPercent", "ROCEPercent",
+    "DebtToEquity", "InterestCoverage", "OperatingCashFlowINR", "FreeCashFlowINR",
+    "RSI14", "EMA20", "EMA44", "EMA44Trend", "EMA44Position",
+    "SRSupport", "SRResistance", "EntryZoneLow", "EntryZoneHigh",
+    "StopLossPlan", "TargetPricePlan", "RiskReward", "RiskRewardStatus",
+    "ChaseStatus", "RiskControlStatus", "ClsPric", "AsOfDate", "EODDate",
 ]
 ECMS_COLUMNS = [
-    "TckrSymb", "EODResearchStatus", "FundamentalShortlistStatus",
-    "FundamentalDecisionRole", "ResearchContinuationStatus",
-    "FundamentalMetricsCoverageStatus", "FundamentalVerificationStatus",
-    "FundamentalMetricsPopulatedCount", "FundamentalMetricsOfficiallyVerifiedCount",
-    "FundamentalMetricsMismatchCount", "RVOL", "ChangePct", "AvgVolume1W",
-    "AvgVolume2W", "VolumeChangeTimes1W", "VolumeChangeTimes2W",
-    "MorningStatus", "ConfirmationStatus", "NewsResearchStatus",
+    "TckrSymb", "CompanyName", "EODResearchStatus", "FundamentalShortlistStatus",
+    "FundamentalDecisionRole", "ResearchContinuationStatus", "FundamentalMetricsCoverageStatus",
+    "FundamentalMetricPeriod", "FundamentalMetricBasis", "FundamentalMetricsPopulatedCount",
+    "FundamentalMetricsMissingCount", "FundamentalMetricsOfficiallyVerifiedCount",
+    "FundamentalMetricsMismatchCount", "FundamentalMetricsReconciliationRequiredCount",
+    "FundamentalMetricsFilingMetadataNotConfirmedCount", "FundamentalMetricsMissingNames",
+    "FundamentalVerificationStatus", "FundamentalStatus", "FundamentalSource",
+    "FinancialPeriodEnd", "RevenueGrowthPct", "ProfitGrowthPct", "ROEPercent",
+    "ROCEPercent", "DebtToEquity", "InterestCoverage", "OperatingCashFlowINR",
+    "FreeCashFlowINR", "AvgVolume20D", "RVOL", "RVOLDataStatus", "EODDate",
+    "PageVolume", "LTP", "ChangePct", "AvgVolume1W", "VolumeChangePct1W",
+    "AvgVolume2W", "VolumeChangePct2W", "VolumeChangeTimes1W", "VolumeChangeTimes2W",
+    "PageVolumeDataStatus", "PageVolumeSourceField", "NewsResearchStatus",
     "UpcomingEventsResearchStatus", "BulkBlockDealsResearchStatus",
-    "CorporateActionResearchStatus", "PageVolumeDataStatus",
-    "RevenueGrowth", "ProfitGrowth", "ROE", "ROCE", "DebtEquity",
-    "InterestCoverage", "OperatingCashFlow", "FundamentalSource",
-    "FundamentalPeriod", "FundamentalBasis", "FundamentalUnit",
-    "NewsSummary", "UpcomingEventsSummary", "BulkBlockDealsSummary",
-    "CorporateActionSummary", "TrapRiskStatus", "ResearchReason",
+    "CorporateActionResearchStatus", "MorningStatus", "ConfirmationStatus",
+    "FundamentalConfirmationStatus", "PagePresenceDoubleConfirmed", "EODPageVolume",
+    "EODPageVolumeDataStatus", "EODAvgVolume1W", "EODVolumeChangePct1W",
+    "EODAvgVolume2W", "EODVolumeChangePct2W", "MorningPageVolume",
+    "MorningAvgVolume1W", "MorningVolumeChangePct1W", "MorningAvgVolume2W",
+    "MorningVolumeChangePct2W", "EODLTP", "MorningLTP", "EODRVOL", "MorningRVOL",
+    "MorningRVOLDataStatus", "MorningFundamentalMetricsPopulatedCount",
+    "MorningFundamentalMetricsMissingCount", "MorningFundamentalMetricsOfficiallyVerifiedCount",
+    "MorningFundamentalMetricsMismatchCount", "MorningFundamentalNotForwardedReason",
+    "MorningFundamentalDecisionRole", "MorningResearchContinuationStatus",
+    "MorningFundamentalGateStatus", "MorningStrongFundamentalStatus",
+    "MorningChangePct", "MorningVolumeChangeTimes1W", "MorningVolumeChangeTimes2W",
+    "MorningPageVolumeDataStatus", "EODFundamentalShortlistStatus",
+    "EODStrongFundamentalStatus", "MorningFundamentalStatus",
+    "MorningFundamentalShortlistStatus", "DataQuality",
 ]
 
 def load_json(path: Path):
@@ -189,7 +211,7 @@ def publish_ecms(artifacts: Path, data_root: Path, run: dict):
     summary_path = find_file(artifacts, summary_name)
     summary = load_json(summary_path) if summary_path else {}
     research = read_csv(research_path, ECMS_COLUMNS)
-    page = read_csv(page_path, ["TckrSymb", "Symbol", "symbol", "SymbolName", "CompanyName", "Series", "LastPrice", "ChangePct", "Volume", "Turnover"])
+    page = read_csv(page_path, ["TckrSymb", "Symbol", "symbol", "SymbolName", "CompanyName", "company", "Series", "series", "LastPrice", "LTP", "ltp", "ChangePct", "change_pct", "Volume", "volume", "Turnover", "turnover", "PageVolume", "AvgVolume1W", "AvgVolume2W", "VolumeChangePct1W", "VolumeChangePct2W", "VolumeChangeTimes1W", "VolumeChangeTimes2W", "PageVolumeDataStatus", "PageVolumeSourceField"])
     exec_status = str(execution.get("status", "")).upper()
     summary_status = str(summary.get("status", "")).upper()
     success = bool(research is not None and summary_status == "PASS" and exec_status not in {"SKIPPED", "FAILED", "ERROR", "WAIT_FOR_DATA"} and str(run.get("conclusion", "")).lower() == "success")
