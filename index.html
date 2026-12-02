@@ -105,14 +105,16 @@
           <button class="mode-button" data-ecms-mode="manual-observation">Manual observation</button>
         </div>
         <div class="stats-grid">
-          <div class="stat-card"><small>Research rows</small><strong id="ecms-detail-rows">—</strong></div>
-          <div class="stat-card"><small>Page rows</small><strong id="ecms-page-rows">—</strong></div>
+          <div class="stat-card"><small>Eligible research stocks</small><strong id="ecms-detail-rows">—</strong></div>
+          <div class="stat-card"><small>Raw NSE page rows</small><strong id="ecms-page-rows">—</strong></div>
           <div class="stat-card"><small>Run mode</small><strong id="ecms-mode-label">—</strong></div>
           <div class="stat-card"><small>Last successful scan</small><strong class="stat-date" id="ecms-last-success">—</strong></div>
         </div>
         <div class="data-banner" id="ecms-data-banner">ECMS data has not been published yet.</div>
         <div class="section-heading"><div><h3>Stock research</h3><p>Research classifications are evidence labels, not buy/sell signals.</p></div><input class="table-search" id="ecms-search" type="search" placeholder="Search symbol…" aria-label="Search ECMS symbols"></div>
         <div class="table-wrap"><table><thead id="ecms-table-head"></thead><tbody id="ecms-table-body"><tr><td class="empty">No ECMS research data available.</td></tr></tbody></table></div>
+        <div class="section-heading"><div><h3>Raw NSE volume-gainers page</h3><p>Reference-only rows. These are not automatically eligible research stocks; check Main Board eligibility before interpreting.</p></div></div>
+        <div class="table-wrap"><table><thead id="ecms-page-table-head"></thead><tbody id="ecms-page-table-body"><tr><td class="empty">No raw page rows available.</td></tr></tbody></table></div>
         <article class="panel stock-detail" id="ecms-stock-detail"><h3>Stock evidence detail</h3><p class="empty">Select a research row to inspect its available evidence.</p></article>
         <div class="file-list" id="ecms-files"></div>
       </section>
