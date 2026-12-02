@@ -21,6 +21,9 @@ on:
       - "tsconfig.json"
       - "Dockerfile"
       - ".dockerignore"
+      - "assets/dashboard.js"
+      - "assets/backend-config.js"
+      - "index.html"
       - ".github/workflows/cloud-run-api-ci.yml"
   workflow_dispatch:
 
