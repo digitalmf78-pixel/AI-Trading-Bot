@@ -87,6 +87,9 @@ jobs:
               json.dump(payload, handle, ensure_ascii=False)
           PY
           cp scripts/publish_dashboard_data.py /tmp/publish_dashboard_data.py
+          for file in data/signal_history/signal_log.csv data/signal_history/signal_outcomes.csv; do
+            if [ -f "$file" ]; then cp "$file" "/tmp/dashboard-$(basename "$file")"; fi
+          done
 
       - name: Persist validated data to isolated dashboard-data branch
         if: github.event_name == 'workflow_run'
