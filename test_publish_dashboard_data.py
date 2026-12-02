@@ -99,3 +99,18 @@ class DashboardPublisherTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_nse_publishes_durable_signal_and_outcome_history(self):
+        report = self.artifacts / "nse-v8-reports-123" / "outputs" / "v8_eod_watchlist.csv"
+        write_csv(report, [{"TckrSymb": "ABC", "EODWatchlistStatus": "WATCH"}])
+        signal_log = self.root / "signal_log.csv"
+        outcomes = self.root / "signal_outcomes.csv"
+        write_csv(signal_log, [{"EODDate": "2026-12-01", "TckrSymb": "ABC", "V8Score": "80"}])
+        write_csv(outcomes, [{"EODDate": "2026-12-01", "TckrSymb": "ABC", "HorizonSessions": "5",
+                              "OutcomeStatus": "COMPLETE", "CloseReturnPct": "2.5"}])
+        publish_nse(self.artifacts, self.data, self.run, signal_log, outcomes)
+        latest = json.loads((self.data / "nse-v8" / "latest.json").read_text(encoding="utf-8"))
+        self.assertEqual(latest["tables"]["signal_history"][0]["TckrSymb"], "ABC")
+        self.assertEqual(latest["tables"]["signal_outcomes"][0]["CloseReturnPct"], "2.5")
+        self.assertTrue(any("signal_log.csv" in item["name"] for item in latest["files"]))
+
