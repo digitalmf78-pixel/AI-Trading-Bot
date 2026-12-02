@@ -1,0 +1,12 @@
+.git
+.github
+data
+outputs
+tests
+__pycache__
+*.py
+*.csv
+*.zip
+.env
+.env.*
+! .env.example
