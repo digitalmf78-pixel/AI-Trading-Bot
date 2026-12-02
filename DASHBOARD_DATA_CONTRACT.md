@@ -54,6 +54,8 @@ The public website is a read-only presentation layer. It must not run scanners, 
 ## NSE V8 tables
 
 - `watchlist`: rows from `outputs/v8_eod_watchlist.csv`.
+- `signal_history`: allowlisted rows from durable `data/signal_history/signal_log.csv`.
+- `signal_outcomes`: allowlisted rows from durable `data/signal_history/signal_outcomes.csv`, joined to the signal date/symbol context (V8 status, score, setup and delivery category).
 - Additional validated output tables may be included by the publisher with their source filename preserved.
 - Durable signal history is sourced from `data/signal_history/signal_log.csv` and `signal_outcomes.csv`, not from ECMS.
 
@@ -66,6 +68,7 @@ The public website is a read-only presentation layer. It must not run scanners, 
 - `manual_research` / `manual_page`: manual-observation outputs, when present.
 - Execution state comes from `outputs/ecms/ecms_execution_status.json`.
 - Do not use fundamental workspace/cache CSVs as the stock research table unless the publisher validates and explicitly attaches their provenance.
+- Signal outcomes are retrospective observations across logged candidates, including SKIP rows; they are not a strategy win rate, broker P&L or backtest.
 
 ## Privacy and integrity
 
