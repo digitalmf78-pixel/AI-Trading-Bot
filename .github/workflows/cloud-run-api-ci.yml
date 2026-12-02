@@ -1,0 +1,41 @@
+name: Cloud Run API TypeScript CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server.ts"
+      - "package.json"
+      - "tsconfig.json"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/cloud-run-api-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "server.ts"
+      - "package.json"
+      - "tsconfig.json"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/cloud-run-api-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typescript-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Install TypeScript build dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile strict TypeScript API
+        run: npm run build
