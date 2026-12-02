@@ -113,6 +113,9 @@
     $("connection-label").textContent="Refreshing published datasets…";
     const [nse,ecms]=await Promise.all([getJson(DATA_ROOT+"/nse-v8/latest.json"),getJson(DATA_ROOT+"/ecms/latest.json")]);
     state.nse=nse;state.ecms=ecms;
+    const publishedMode=String(ecms?.run?.mode||"").toLowerCase();
+    if(["eod","morning","manual-observation"].includes(publishedMode)) state.ecmsMode=publishedMode;
+    document.querySelectorAll("[data-ecms-mode]").forEach(b=>b.classList.toggle("active",b.dataset.ecmsMode===state.ecmsMode));
     $("connection-dot").classList.toggle("online",!!(nse||ecms));
     $("connection-label").textContent=nse||ecms?"Published data connected":"No published data feed found";
     renderOverview();renderNse();renderEcms();renderHistory();
