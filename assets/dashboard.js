@@ -129,16 +129,29 @@
       el.innerHTML=history.length?history.slice(0,30).map(item=>'<div class="timeline-item"><strong>'+escapeHtml(item.mode||item.system||key.toUpperCase())+' · '+escapeHtml(item.scanner_status||item.status||"UNKNOWN")+'</strong><small>'+escapeHtml(dateText(item.completed_at))+' · '+escapeHtml(item.conclusion||"—")+(item.url?' · <a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener">Run ↗</a>':"")+'</small></div>').join(""):'<p class="empty">No history published.</p>';
     }
   }
+  let refreshInProgress = false;
   async function refresh() {
+    if (refreshInProgress) return;
+    refreshInProgress = true;
+    const button = $("refresh-button");
+    const status = $("refresh-status");
+    if (button) { button.disabled = true; button.textContent = "↻ Fetching…"; }
+    if (status) status.textContent = "Checking published files…";
     $("connection-label").textContent="Refreshing published datasets…";
     const [nse,ecms]=await Promise.all([getJson(DATA_ROOT+"/nse-v8/latest.json"),getJson(DATA_ROOT+"/ecms/latest.json")]);
-    state.nse=nse;state.ecms=ecms;
+    const nseLoaded = !!nse, ecmsLoaded = !!ecms;
+    if (nseLoaded) state.nse=nse;
+    if (ecmsLoaded) state.ecms=ecms;
     const publishedMode=String(ecms?.run?.mode||"").toLowerCase();
     if(["eod","morning","manual-observation"].includes(publishedMode)) state.ecmsMode=publishedMode;
     document.querySelectorAll("[data-ecms-mode]").forEach(b=>b.classList.toggle("active",b.dataset.ecmsMode===state.ecmsMode));
     $("connection-dot").classList.toggle("online",!!(nse||ecms));
-    $("connection-label").textContent=nse||ecms?"Published data connected":"No published data feed found";
+    $("connection-label").textContent=state.nse||state.ecms?"Published data connected":"No published data feed found";
     renderOverview();renderNse();renderEcms();renderHistory();
+    const loaded = [nseLoaded ? "NSE V8" : "", ecmsLoaded ? "ECMS" : ""].filter(Boolean);
+    if (status) status.textContent = loaded.length ? "Updated: " + loaded.join(" + ") + " · " + new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"}) : "Fetch failed · showing last loaded data";
+    if (button) { button.disabled = false; button.textContent = "↻ Refresh data"; }
+    refreshInProgress = false;
   }
   function openView(view) {
     state.view=view;
