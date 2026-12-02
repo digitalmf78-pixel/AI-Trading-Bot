@@ -42,7 +42,8 @@
         </div>
         <div class="top-actions">
           <span class="market-pill"><i></i> Research mode</span>
-          <button class="icon-button" id="refresh-button" title="Refresh data" aria-label="Refresh data">↻</button>
+          <button class="action-button secondary" id="refresh-button" title="Fetch latest published dashboard data">↻ Refresh data</button>
+          <span class="refresh-status" id="refresh-status" aria-live="polite">Ready</span>
         </div>
       </header>
 
@@ -62,7 +63,7 @@
               <div><strong id="nse-asof">—</strong><small>Data date</small></div>
               <div><strong id="nse-run-time">—</strong><small>Last run</small></div>
             </div>
-            <button class="text-button" data-open-view="nse-v8">Open NSE V8 workspace →</button>
+            <div class="card-actions"><button class="text-button" data-open-view="nse-v8">Open NSE V8 workspace →</button><a class="text-button run-link" href="https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/workflows/nse-test-scheduled.yml" target="_blank" rel="noopener">Run NSE V8 scan ↗</a></div>
           </article>
           <article class="system-card ecms-card">
             <div class="system-card-head"><span class="system-icon ecms-icon">EC</span><span class="system-name">ECMS Volume Gainers</span><span class="pill muted" id="ecms-status-pill">NO DATA</span></div>
@@ -72,7 +73,7 @@
               <div><strong id="ecms-asof">—</strong><small>Data date</small></div>
               <div><strong id="ecms-run-time">—</strong><small>Last run</small></div>
             </div>
-            <button class="text-button" data-open-view="ecms">Open ECMS workspace →</button>
+            <div class="card-actions"><button class="text-button" data-open-view="ecms">Open ECMS workspace →</button><a class="text-button run-link" href="https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/workflows/ecms-volume-gainers-shadow.yml" target="_blank" rel="noopener">Run ECMS scan ↗</a></div>
           </article>
         </div>
         <div class="section-heading"><div><h2>Latest activity</h2><p>Workflow status is separate from scanner status.</p></div></div>
