@@ -222,8 +222,8 @@ def publish_ecms(artifacts: Path, data_root: Path, run: dict):
         "eod": "volume_gainers_eod_summary.json",
         "morning": "volume_gainers_morning_summary.json",
         "manual-observation": "volume_gainers_manual_observation_summary.json",
-    }[mode]
-    summary_path = find_file(artifacts, summary_name)
+    }.get(mode)
+    summary_path = find_file(artifacts, summary_name) if summary_name else None
     summary = load_json(summary_path) if summary_path else {}
     research = read_csv(research_path, ECMS_COLUMNS)
     page = read_csv(page_path, ["TckrSymb", "Symbol", "symbol", "SymbolName", "CompanyName", "company", "Series", "series", "LastPrice", "LTP", "ltp", "ChangePct", "change_pct", "Volume", "volume", "Turnover", "turnover", "PageVolume", "AvgVolume1W", "AvgVolume2W", "VolumeChangePct1W", "VolumeChangePct2W", "VolumeChangeTimes1W", "VolumeChangeTimes2W", "PageVolumeDataStatus", "PageVolumeSourceField"])
