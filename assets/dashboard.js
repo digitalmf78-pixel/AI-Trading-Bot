@@ -154,7 +154,7 @@
     refreshInProgress = false;
   }
 
-  const API_BASE = String(window.NSE_API_BASE_URL || "").replace(/\\/+$/, "");
+  const API_BASE = String(window.NSE_API_BASE_URL || "").replace(/\/+$/, "");
   const SESSION_KEY = "nse_terminal_session";
   let pendingScanSystem = "";
   let scanInProgress = false;
