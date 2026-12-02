@@ -14,31 +14,38 @@ This replaces the optional Google Cloud Run API gateway. It does not move or run
 
 ## Free-plan notes
 
-Cloudflare Workers Free currently includes a daily request allowance (100,000 requests/day) and a CPU-time limit per invocation. This is ample for a single-user dashboard under normal light use, but it is not an unlimited SLA. Requests that exceed Free limits may fail until the quota resets. Review the current terms before deployment:
-https://developers.cloudflare.com/workers/platform/pricing/
+Cloudflare Workers Free currently includes 100,000 requests/day, 10 ms CPU time per invocation and 128 MB memory. This is ample for one person's normal dashboard usage, but it is not an unlimited SLA. Requests that exceed Free limits may fail until the quota resets. Check current limits here:
+https://developers.cloudflare.com/workers/platform/limits/
 
 No Cloudflare paid plan is required for this design. Do not enable paid add-ons or upgrade prompts.
 
-## One-time setup
+## One-time setup (mobile-friendly GitHub connection)
 
-1. Create/sign in to a Cloudflare account: https://dash.cloudflare.com/
-2. Open **Workers & Pages** → **Create** → **Worker**. Name it `nse-research-api`.
-3. Deploy the initial Worker once (the dashboard editor can deploy a temporary starter; the next step replaces it with this repository's code).
-4. Recommended: use the mobile browser's desktop-site option if the Cloudflare editor is difficult on mobile.
-5. In the Worker, open **Settings → Variables and Secrets** and add these as **Secrets**, not plain text variables:
+1. Open https://dash.cloudflare.com/ and create/sign in to a free Cloudflare account.
+2. Go to **Workers & Pages** → **Create application** → **GitHub**. Authorize Cloudflare's GitHub App if asked.
+3. Select repository **digitalmf78-pixel/AI-Trading-Bot**.
+4. Set the Worker name to exactly **nse-research-api** (it must match `wrangler.toml`).
+5. Set production branch to **main** and root directory to the repository root (`/`).
+6. Build command: `npm run build`
+7. Deploy command: `npm run deploy`
+8. Save and deploy. Cloudflare Workers Builds will build and deploy the Worker from the GitHub repository on pushes to `main`. No Docker, Cloud Run, Google billing account or Cloudflare API token needs to be added manually for the Git integration's default setup.
+9. Open the deployed Worker → **Settings → Variables and Secrets**. Add these as **Secrets** (not plain text):
    - `GITHUB_TOKEN`: fine-grained GitHub PAT restricted to `digitalmf78-pixel/AI-Trading-Bot`, with **Actions: Read and write** and Metadata read-only. Do not grant Contents write or Administration.
    - `ADMIN_PASSCODE`: a unique random password of at least 12 characters.
    - `SESSION_SECRET`: a separate random secret of at least 32 characters.
-6. Add these plain-text variables:
+10. Confirm these plain-text variables exist (they are also in `wrangler.toml`):
    - `APP_ORIGIN` = `https://digitalmf78-pixel.github.io`
    - `GITHUB_OWNER` = `digitalmf78-pixel`
    - `GITHUB_REPOSITORY_NAME` = `AI-Trading-Bot`
-7. In the Worker editor, replace the starter code with the contents of `workers/api/src/index.ts`, then **Save and Deploy**.
-8. Copy the Worker URL. It should look like `https://nse-research-api.<your-subdomain>.workers.dev`.
-9. Test `https://YOUR-WORKER-URL/api/health`. It should return `status: ok`, `github_configured: true`, and `auth_configured: true`.
-10. Update `assets/backend-config.js` on GitHub `main` with the Worker URL (no trailing slash). The dashboard publisher deploys the updated Pages site.
+11. Save the secrets. If Cloudflare prompts for a redeploy, deploy the latest version.
+12. Copy the Worker URL. It should look like `https://nse-research-api.<your-subdomain>.workers.dev`.
+13. Test `https://YOUR-WORKER-URL/api/health`. It should return `status: ok`, `github_configured: true`, and `auth_configured: true`.
+14. Update `assets/backend-config.js` on GitHub `main` with the Worker URL (no trailing slash). The dashboard publisher deploys the updated Pages site.
 
-## Local / GitHub deployment (optional)
+Official Cloudflare Git connection guide:
+https://developers.cloudflare.com/workers/ci-cd/builds/
+
+## Local deployment (optional)
 
 If you have a computer with Node.js:
 - `npm install`
