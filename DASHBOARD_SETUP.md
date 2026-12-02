@@ -13,7 +13,7 @@ The repository currently has no `gh-pages` branch and Pages was not enabled for 
 ## Data publication
 
 - UI source and workflow code live on `main`.
-- The `dashboard-data` branch stores only the persistent dashboard datasets and report downloads.
+- The `dashboard-data` branch is the persistent data-publication branch. The publisher changes only the `data/nse-v8/` and `data/ecms/` namespaces on that branch; only those two namespaces are copied into the public Pages site.
 - `NSE Data Test` publishes only to `data/nse-v8/`.
 - `ECMS NSE VOLUME GAINERS - AUTO ROUTED SCANS` publishes only to `data/ecms/`.
 - A completed scan triggers the dashboard publisher. The publisher downloads only that run's workflow artifacts, validates the report contract, updates the matching namespace, and deploys the static site.
