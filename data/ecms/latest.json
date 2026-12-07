@@ -1,23 +1,23 @@
 {
   "schema_version": "1.0",
   "system": "ECMS",
-  "generated_at_utc": "2026-12-07T14:19:38Z",
+  "generated_at_utc": "2026-12-07T14:22:52Z",
   "run": {
-    "id": "47839790652",
-    "run_number": 1060,
+    "id": "47840147564",
+    "run_number": 1061,
     "event": "schedule",
     "mode": "MANUAL-OBSERVATION",
     "conclusion": "success",
-    "started_at": "2026-12-07T14:15:50Z",
-    "completed_at": "2026-12-07T14:19:10Z",
-    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/47839790652",
+    "started_at": "2026-12-07T14:17:38Z",
+    "completed_at": "2026-12-07T14:22:18Z",
+    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/47840147564",
     "scanner_status": "SUCCESS"
   },
   "data_status": {
     "status": "AVAILABLE",
     "scanner_status": "SUCCESS",
     "as_of_date": "2026-12-07",
-    "last_success_at": "2026-12-07T14:19:10Z",
+    "last_success_at": "2026-12-07T14:22:18Z",
     "source": "validated ECMS workflow artifact",
     "message": "Latest ECMS MANUAL-OBSERVATION research report is available.",
     "warnings": []
@@ -27,7 +27,7 @@
     "scan_slot": "MANUAL_OBSERVATION",
     "scan_date_ist": "2026-12-07",
     "data_as_of_date_ist": "2026-12-04",
-    "morning_time_ist": "2026-12-07T19:48:58.031250+05:30",
+    "morning_time_ist": "2026-12-07T19:52:04.604576+05:30",
     "morning_rvol_data_found": 0,
     "morning_rvol_data_missing": 22,
     "previous_eod_symbols": 0,
@@ -51,8 +51,8 @@
     "morning_fundamental_metric_officially_verified_observations": 18,
     "morning_fundamental_metric_mismatch_observations": 16,
     "morning_wait_for_data": 0,
-    "news_data_found": 14,
-    "news_no_data_found": 8,
+    "news_data_found": 15,
+    "news_no_data_found": 7,
     "news_source_unavailable": 0,
     "upcoming_events_data_found": 0,
     "upcoming_events_no_data_found": 22,
@@ -5276,6 +5276,17 @@
     }
   ],
   "history": [
+    {
+      "id": "47840147564",
+      "run_number": 1061,
+      "event": "schedule",
+      "mode": "MANUAL-OBSERVATION",
+      "conclusion": "success",
+      "started_at": "2026-12-07T14:17:38Z",
+      "completed_at": "2026-12-07T14:22:18Z",
+      "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/47840147564",
+      "scanner_status": "SUCCESS"
+    },
     {
       "id": "47839790652",
       "run_number": 1060,
