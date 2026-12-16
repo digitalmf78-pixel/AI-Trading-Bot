@@ -1,23 +1,23 @@
 {
   "schema_version": "1.0",
   "system": "ECMS",
-  "generated_at_utc": "2026-12-16T14:57:09Z",
+  "generated_at_utc": "2026-12-16T14:59:27Z",
   "run": {
-    "id": "49825562547",
-    "run_number": 1096,
+    "id": "49825836884",
+    "run_number": 1097,
     "event": "schedule",
     "mode": "MANUAL-OBSERVATION",
     "conclusion": "success",
-    "started_at": "2026-12-16T14:54:39Z",
-    "completed_at": "2026-12-16T14:56:38Z",
-    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/49825562547",
+    "started_at": "2026-12-16T14:55:55Z",
+    "completed_at": "2026-12-16T14:59:03Z",
+    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/49825836884",
     "scanner_status": "SUCCESS"
   },
   "data_status": {
     "status": "AVAILABLE",
     "scanner_status": "SUCCESS",
     "as_of_date": "2026-12-16",
-    "last_success_at": "2026-12-16T14:56:38Z",
+    "last_success_at": "2026-12-16T14:59:03Z",
     "source": "validated ECMS workflow artifact",
     "message": "Latest ECMS MANUAL-OBSERVATION research report is available.",
     "warnings": []
@@ -27,7 +27,7 @@
     "scan_slot": "MANUAL_OBSERVATION",
     "scan_date_ist": "2026-12-16",
     "data_as_of_date_ist": "2026-12-15",
-    "morning_time_ist": "2026-12-16T20:26:24.475693+05:30",
+    "morning_time_ist": "2026-12-16T20:28:49.211332+05:30",
     "morning_rvol_data_found": 0,
     "morning_rvol_data_missing": 21,
     "previous_eod_symbols": 0,
@@ -5438,6 +5438,17 @@
     }
   ],
   "history": [
+    {
+      "id": "49825836884",
+      "run_number": 1097,
+      "event": "schedule",
+      "mode": "MANUAL-OBSERVATION",
+      "conclusion": "success",
+      "started_at": "2026-12-16T14:55:55Z",
+      "completed_at": "2026-12-16T14:59:03Z",
+      "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/49825836884",
+      "scanner_status": "SUCCESS"
+    },
     {
       "id": "49825562547",
       "run_number": 1096,
