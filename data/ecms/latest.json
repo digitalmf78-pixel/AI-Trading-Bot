@@ -1,26 +1,28 @@
 {
   "schema_version": "1.0",
   "system": "ECMS",
-  "generated_at_utc": "2026-12-18T16:55:27Z",
+  "generated_at_utc": "2026-12-18T16:56:17Z",
   "run": {
-    "id": "50342774759",
-    "run_number": 1106,
+    "id": "50342939204",
+    "run_number": 1107,
     "event": "schedule",
     "mode": "EOD",
     "conclusion": "success",
-    "started_at": "2026-12-18T16:51:51Z",
-    "completed_at": "2026-12-18T16:55:07Z",
-    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/50342774759",
+    "started_at": "2026-12-18T16:52:42Z",
+    "completed_at": "2026-12-18T16:55:54Z",
+    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/50342939204",
     "scanner_status": "SUCCESS"
   },
   "data_status": {
-    "status": "AVAILABLE",
+    "status": "STALE",
     "scanner_status": "SUCCESS",
     "as_of_date": "2026-12-18",
     "last_success_at": "2026-12-18T16:55:07Z",
     "source": "validated ECMS workflow artifact",
-    "message": "Latest ECMS EOD research report is available.",
-    "warnings": []
+    "message": "Latest ECMS workflow did not produce a validated research report. Previous successful data is retained with its original date.",
+    "warnings": [
+      "BACKUP_SKIPPED_EOD_ALREADY_CACHED"
+    ]
   },
   "summary": {
     "status": "PASS",
@@ -6287,6 +6289,17 @@
     }
   ],
   "history": [
+    {
+      "id": "50342939204",
+      "run_number": 1107,
+      "event": "schedule",
+      "mode": "EOD",
+      "conclusion": "success",
+      "started_at": "2026-12-18T16:52:42Z",
+      "completed_at": "2026-12-18T16:55:54Z",
+      "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/50342939204",
+      "scanner_status": "SUCCESS"
+    },
     {
       "id": "50342774759",
       "run_number": 1106,
