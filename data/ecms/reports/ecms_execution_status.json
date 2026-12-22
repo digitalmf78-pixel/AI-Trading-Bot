@@ -1,0 +1,9 @@
+{
+  "status": "SUCCESS",
+  "mode": "EOD",
+  "reason": "SCAN_COMPLETED",
+  "date_ist": "2026-12-22",
+  "recorded_at_ist": "2026-12-22T23:38:32.433335+05:30",
+  "github_run_id": "51131368069",
+  "github_run_attempt": "1"
+}
