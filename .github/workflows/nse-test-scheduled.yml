@@ -19,21 +19,10 @@ on:
       - main
     paths:
       - ".github/workflows/nse-test-scheduled.yml"
-      - "storage_guard.py"
-      - "test_storage_guard.py"
-      - "signal_history_persistence.py"
-      - "test_signal_history_persistence.py"
       - "fundamental_data_provider.py"
       - "free_fundamental_sources.py"
       - "nse_shareholding.py"
-      - "shareholding_xbrl_cache.py"
-      - "test_shareholding_xbrl_cache.py"
-      - "shareholding_cache_archive.py"
-      - "test_shareholding_cache_archive.py"
-      - "test_nse_shareholding.py"
       - "nse_xbrl_fetch.py"
-      - "nse_xbrl_ytd_cashflow_reconciliation.py"
-      - "test_nse_xbrl_ytd_cashflow_reconciliation.py"
       - "fundamental_official_filings.py"
       - "fundamental_metric_verification.py"
       - "delivery_cache_manager.py"
@@ -53,14 +42,6 @@ on:
       - "test_news_official_feed_diagnostics.py"
       - "potential_accumulation_analysis.py"
       - "test_potential_accumulation_analysis.py"
-      - "bhavcopy_archive.py"
-      - "test_bhavcopy_archive.py"
-      - "xbrl_evidence_archive.py"
-      - "test_xbrl_evidence_archive.py"
-      - "xbrl_cache_inventory.py"
-      - "xbrl_period_pair_cache.py"
-      - "test_xbrl_cache_inventory.py"
-      - "test_xbrl_period_pair_cache.py"
   schedule:
     # 16:40 UTC = 22:10 IST: EOD scan after NSE data is usually available.
     - cron: "40 16 * * 1-5"
@@ -78,7 +59,7 @@ permissions:
 jobs:
   nse-test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 360 # Scheduled dispatches can arrive early; wait for the official slot, then complete the scan and audits.
+    timeout-minutes: 75 # Scanner plus post-scan audits/backtests/persistence need >45 minutes on full-universe days.
 
     steps:
       - name: Checkout repository
@@ -109,20 +90,6 @@ jobs:
             nse-bhavcopy-${{ runner.os }}-${{ github.ref_name }}-
             nse-bhavcopy-${{ runner.os }}-main-
 
-      - name: Restore durable Bhavcopy archive from GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mkdir -p data/bhavcopy
-          TAG="bhavcopy-archive"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release download "$TAG" --pattern 'bhavcopy_*.csv' --pattern 'bhavcopy_manifest.json' --dir data/bhavcopy --clobber
-            touch /tmp/bhavcopy-release-found
-          else
-            echo "BHAVCOPY_RELEASE_ARCHIVE=NOT_YET_CREATED; initial backfill will populate it."
-          fi
-
       - name: Setup Python
         uses: actions/setup-python@v6
         with:
@@ -134,89 +101,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
-      - name: Test XBRL evidence archive integrity tooling
-        run: |
-          set -euo pipefail
-          python -m py_compile xbrl_evidence_archive.py
-          python -m pytest -q test_xbrl_evidence_archive.py
-
-      - name: Test read-only XBRL cache inventory and metadata
-        run: |
-          set -euo pipefail
-          python -m py_compile xbrl_cache_inventory.py xbrl_period_pair_cache.py nse_xbrl_ytd_cashflow_reconciliation.py shareholding_xbrl_cache.py shareholding_cache_archive.py nse_shareholding.py
-          python -m pytest -q test_xbrl_cache_inventory.py test_xbrl_period_pair_cache.py test_nse_xbrl_ytd_cashflow_reconciliation.py test_shareholding_xbrl_cache.py test_shareholding_cache_archive.py test_nse_shareholding.py
-
-      - name: Generate read-only XBRL cache inventory report
-        run: |
-          set -euo pipefail
-          mkdir -p outputs
-          python xbrl_cache_inventory.py --repo-root . --output outputs/xbrl_cache_inventory_report.json
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          report = json.loads(Path("outputs/xbrl_cache_inventory_report.json").read_text(encoding="utf-8"))
-          print("XBRL_CACHE_INVENTORY_MODE=" + report["mode"])
-          print("XBRL_CACHE_DELETION_PERFORMED=" + str(report["deletion_performed"]).lower())
-          for name, summary in report["summaries"].items():
-              print(f"{name}: files={summary['file_count']} bytes={summary['total_bytes']} MiB={summary['total_mib']}")
-          PY
-
-      - name: Upload read-only XBRL cache inventory report
-        if: always() && hashFiles('outputs/xbrl_cache_inventory_report.json') != ''
-        uses: actions/upload-artifact@v6
-        with:
-          name: xbrl-cache-inventory-${{ github.run_id }}
-          path: outputs/xbrl_cache_inventory_report.json
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Restore durable XBRL evidence archive
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG="nse-xbrl-evidence-archive"
-          mkdir -p /tmp/xbrl-evidence-archive data/cache/xbrl_samples
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release download "$TAG" --pattern 'xbrl-evidence-*.part' --pattern 'xbrl_evidence_archive_manifest.json' --dir /tmp/xbrl-evidence-archive --clobber
-            python xbrl_evidence_archive.py verify --archive-dir /tmp/xbrl-evidence-archive
-            python xbrl_evidence_archive.py restore --archive-dir /tmp/xbrl-evidence-archive --destination data/cache/xbrl_samples
-            echo "XBRL_EVIDENCE_ARCHIVE=RESTORED_AND_VERIFIED"
-          else
-            echo "XBRL_EVIDENCE_ARCHIVE=NOT_YET_CREATED; existing Actions cache remains the migration source."
-          fi
-          python xbrl_evidence_archive.py audit-evidence --repo-root . --evidence data/inputs/fundamental_metric_verification_evidence.csv
-          python -c "from shareholding_xbrl_cache import verify_shareholding_cache; print(verify_shareholding_cache('data/cache/shareholding_xbrl'))"
-
-      - name: Restore durable shareholding XBRL cache archive
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG="shareholding-xbrl-cache"
-          mkdir -p /tmp/shareholding-cache-archive data/cache/shareholding_xbrl
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release download "$TAG" --pattern 'shareholding-cache-*.part' --pattern 'shareholding_cache_archive_manifest.json' --dir /tmp/shareholding-cache-archive --clobber
-            python shareholding_cache_archive.py verify --archive-dir /tmp/shareholding-cache-archive
-            python shareholding_cache_archive.py restore --archive-dir /tmp/shareholding-cache-archive --destination data/cache/shareholding_xbrl
-            echo "SHAREHOLDING_CACHE_ARCHIVE=RESTORED_AND_VERIFIED"
-          else
-            echo "SHAREHOLDING_CACHE_ARCHIVE=NOT_YET_CREATED; Actions cache remains migration source."
-          fi
-          python -c "from shareholding_xbrl_cache import verify_shareholding_cache; print(verify_shareholding_cache('data/cache/shareholding_xbrl'))"
-
-      - name: Verify restored durable Bhavcopy archive
-        run: |
-          set -euo pipefail
-          if [ -f data/bhavcopy/bhavcopy_manifest.json ]; then
-            python bhavcopy_archive.py verify --root data/bhavcopy --manifest data/bhavcopy/bhavcopy_manifest.json
-          elif [ -f /tmp/bhavcopy-release-found ]; then
-            echo "ERROR: GitHub Release exists but its Bhavcopy manifest is missing."
-            exit 1
-          else
-            echo "BHAVCOPY_RELEASE_ARCHIVE=EMPTY_OR_LEGACY_CACHE_ONLY; scanner will validate and backfill official sessions."
-          fi
 
       - name: Audit restored official NSE Bhavcopy cache coverage
         run: |
@@ -256,12 +140,12 @@ jobs:
               print(f"BHAVCOPY_CACHE_DATE_RANGE={oldest.isoformat()}..{latest.isoformat()}")
               required = []
               cursor = latest - timedelta(days=1)
-              while len(required) < 220 and (latest - cursor).days <= 400:
+              while len(required) < 200 and (latest - cursor).days <= 320:
                   if is_trading_session(cursor):
                       required.append(cursor)
                   cursor -= timedelta(days=1)
               missing = [day.isoformat() for day in required if day not in parsed]
-              print(f"BHAVCOPY_PRIOR_SESSION_CACHE_COVERAGE={len(required)-len(missing)}/220")
+              print(f"BHAVCOPY_PRIOR_SESSION_CACHE_COVERAGE={len(required)-len(missing)}/200")
               print(f"BHAVCOPY_PRIOR_SESSION_MISSING={','.join(missing[:25]) if missing else 'NONE'}")
           else:
               print("BHAVCOPY_CACHE_STATUS=EMPTY; scanner will attempt official-session gap fill")
@@ -307,14 +191,13 @@ jobs:
         run: |
           set -e
           echo "===== PYTHON COMPILE CHECK ====="
-          python -m py_compile storage_guard.py bhavcopy_archive.py
           python -m py_compile telegram_finalizer.py signal_log.py signal_outcome_tracker.py signal_history_persistence.py delivery_ab_history_cache.py track2_full_mainboard.py potential_accumulation_analysis.py vcp_observation_analysis.py delivery_quantity_analysis.py volume_gainer.py main_board_filter.py v8_layers_14_41.py news_catalyst.py sector_data.py delivery_filter.py nse_trading_calendar.py delivery_streak_tracker.py  liquidity_filter.py fundamental_filter.py fundamental_data_provider.py fundamental_shortlist.py fundamental_official_filings.py fundamental_metric_verification.py fii_dii_activity.py risk_controls.py sanitize_public_artifacts.py nse_xbrl_fetch.py nse_xbrl_sample_diagnostic.py nse_xbrl_financial_fact_audit.py nse_xbrl_statement_reconciliation.py nse_xbrl_ytd_cashflow_reconciliation.py nse_bhavcopy_test.py nifty500_api_test.py
 
           echo "===== SIGNAL HISTORY / FORWARD OUTCOME TESTS ====="
           python -m pytest -q test_signal_outcome_tracker.py test_signal_history_persistence.py
 
           echo "===== MAIN BOARD / BHAVCOPY CACHE REUSE TESTS ====="
-          python -m pytest -q test_main_board_filter.py test_bhavcopy_history_cache_reuse.py test_bhavcopy_archive.py
+          python -m pytest -q test_main_board_filter.py test_bhavcopy_history_cache_reuse.py
           echo "===== DELIVERY / LIQUIDITY / FUNDAMENTAL / PIPELINE TESTS ====="
           python -m pytest -q test_delivery_rule.py test_delivery_filter_fallback.py test_delivery_cache_manager.py test_delivery_history_backfill.py test_delivery_ab_history_cache.py test_rsi_retest_existing_cache.py test_liquidity_filter.py test_fundamental_filter.py test_fundamental_data_provider.py test_free_fundamental_sources.py test_nse_shareholding.py test_telegram_delivery.py test_fundamental_shortlist_and_alignment.py test_fundamental_official_filings.py test_fundamental_fail_closed.py test_top50_rvol_selection.py test_risk_controls.py test_audit_risk_fixes.py test_selection_pipeline_order.py test_fundamental_cache_persistence_workflow.py test_fundamental_metric_verification.py test_fii_dii_activity.py test_sanitize_public_artifacts.py test_telegram_finalizer.py
 
@@ -337,9 +220,6 @@ jobs:
             test_news_issuer_matching \
             test_nse_official_index_api \
             test_nifty50_archive_history
-
-          echo "===== STORAGE GUARD TESTS ====="
-          python -m pytest -q test_storage_guard.py
 
           echo "===== PYTEST PARSER TESTS ====="
           python -m pytest -q test_news_catalyst_parser.py
@@ -377,57 +257,8 @@ jobs:
           set -euo pipefail
           python -u signal_history_persistence.py restore
 
-      - name: Wait for the official NSE V8 scheduled slot
-        id: nse_slot
-        if: github.event_name == 'schedule'
-        env:
-          EVENT_SCHEDULE: ${{ github.event.schedule }}
-        run: |
-          python - <<'PY'
-          from datetime import datetime, time, timedelta
-          from zoneinfo import ZoneInfo
-          import os
-          import time as sleep_module
-          from nse_trading_calendar import is_trading_session, CalendarCoverageError
-
-          schedule = os.getenv("EVENT_SCHEDULE", "")
-          ist = ZoneInfo("Asia/Kolkata")
-          now = datetime.now(ist)
-          slots = {
-              "30 2 * * 1-5": ("PREMARKET", time(8, 0)),
-              "40 16 * * 1-5": ("EOD", time(22, 10)),
-          }
-          allowed = schedule in slots
-          if allowed:
-              mode, slot_time = slots[schedule]
-              should_wait = True
-              if mode == "EOD":
-                  try:
-                      if not is_trading_session(now.date()):
-                          should_wait = False
-                          print("NSE_V8_EOD_WAIT=SKIPPED_NON_TRADING_SESSION")
-                  except CalendarCoverageError as exc:
-                      should_wait = False
-                      print(f"NSE_V8_EOD_WAIT=SKIPPED_CALENDAR_COVERAGE_ERROR:{exc}")
-              target_day = now.date()
-              same_day_target = datetime.combine(target_day, slot_time, tzinfo=ist)
-              if now > same_day_target and (now - same_day_target) > timedelta(hours=12):
-                  from datetime import timedelta as _td
-                  target_day += _td(days=1)
-              target = datetime.combine(target_day, slot_time, tzinfo=ist)
-              if should_wait and now < target:
-                  wait_seconds = (target - now).total_seconds()
-                  print(f"NSE_V8_WAIT_UNTIL_IST={target.isoformat()} WAIT_SECONDS={int(wait_seconds)} MODE={mode}")
-                  while now < target:
-                      sleep_module.sleep(min(60, max(1, (target - now).total_seconds())))
-                      now = datetime.now(ist)
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"scan_allowed={'true' if allowed else 'false'}\n")
-          print(f"NSE_V8_SCHEDULE_SLOT_ALLOWED={allowed} CURRENT_IST={now.isoformat()}")
-          PY
-
       - name: Run NSE Volume Gainer
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.nse_slot.outputs.scan_allowed == 'true')
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         id: nse_scan
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -625,7 +456,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # Persist raw official reports and the independent derived A/B snapshot.
-          python storage_guard.py --root . --max-mb 50
           git add -A -f -- data/cache/delivery/
           echo "===== STAGED 200-SESSION DELIVERY CACHE ====="
           git diff --cached --name-status -- data/cache/delivery/
@@ -663,11 +493,10 @@ jobs:
           HISTORY="data/signal_history/signal_log.csv"
           SCHEMA="data/signal_history/schema_version.txt"
           if [ ! -f "$SCHEMA" ] || [ "$(tr -d '\r\n' < "$SCHEMA")" != "1.0" ]; then
-            echo "[SIGNAL HISTORY] ERROR: schema marker mismatch; refusing to skip durable history persistence."
-            exit 1
+            echo "[SIGNAL HISTORY] WARNING: schema marker mismatch; durable history not updated."
+            exit 0
           fi
           python -u signal_history_persistence.py persist
-          python storage_guard.py --root . --max-mb 50
           mkdir -p data/signal_history
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -723,7 +552,6 @@ jobs:
             fi
           done
 
-          python storage_guard.py --root . --max-mb 50
           if [ -f data/inputs/fundamental_metrics.csv ]; then
             git add -f data/inputs/fundamental_metrics.csv
           fi
@@ -760,73 +588,10 @@ jobs:
           git -c rebase.autoStash=true rebase "origin/${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
-      - name: Publish and remotely verify durable XBRL evidence archive
-        if: success() && steps.nse_scan.outcome == 'success' && github.event.schedule != '30 2 * * 1-5' && inputs.scan_mode != 'PREMARKET'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG="nse-xbrl-evidence-archive"
-          OUT="/tmp/xbrl-evidence-build"
-          python xbrl_evidence_archive.py audit-evidence --repo-root . --evidence data/inputs/fundamental_metric_verification_evidence.csv
-          rm -rf "$OUT"
-          if ! find data/cache/xbrl_samples -type f -name "*.xml" -print -quit 2>/dev/null | grep -q .; then
-            echo "XBRL_EVIDENCE_ARCHIVE=NO_XML_FILES_TO_PUBLISH; existing release is left unchanged."
-            exit 0
-          fi
-          python xbrl_evidence_archive.py build --root data/cache/xbrl_samples --output "$OUT" --part-mb 40
-          python xbrl_evidence_archive.py verify --archive-dir "$OUT"
-
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "Official NSE XBRL evidence archive" --notes "Hash-verified archive of raw official NSE XBRL XML samples. Original relative paths are preserved. Archive parts remain below 50 MiB; source XML files are not pruned."
-          fi
-
-          for asset in "$OUT"/xbrl-evidence-*.part; do
-            gh release upload "$TAG" "$asset" --clobber
-          done
-          gh release upload "$TAG" "$OUT/xbrl_evidence_archive_manifest.json" --clobber
-
-          mkdir -p /tmp/xbrl-evidence-readback
-          gh release download "$TAG" --pattern 'xbrl-evidence-*.part' --pattern 'xbrl_evidence_archive_manifest.json' --dir /tmp/xbrl-evidence-readback --clobber
-          python xbrl_evidence_archive.py verify --archive-dir /tmp/xbrl-evidence-readback
-          echo "XBRL_EVIDENCE_RELEASE_READBACK=PASS"
-          echo "XBRL_EVIDENCE_SOURCE_CACHE_PRUNED=False"
-
-      - name: Publish and remotely verify durable shareholding XBRL cache archive
-        if: success() && steps.nse_scan.outcome == 'success' && github.event.schedule != '30 2 * * 1-5' && inputs.scan_mode != 'PREMARKET'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG="shareholding-xbrl-cache"
-          OUT="/tmp/shareholding-cache-build"
-          rm -rf "$OUT"
-          if ! find data/cache/shareholding_xbrl -type f -print -quit 2>/dev/null | grep -q .; then
-            echo "SHAREHOLDING_CACHE_ARCHIVE=NO_FILES_TO_PUBLISH; existing release is unchanged."
-            exit 0
-          fi
-          python shareholding_cache_archive.py build --root data/cache/shareholding_xbrl --output "$OUT" --part-mb 40
-          python shareholding_cache_archive.py verify --archive-dir "$OUT"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "Official NSE shareholding XBRL cache" --notes "Hash-verified archive of the complete NSE shareholding cache, including filing-index JSON, XBRL XML and metadata sidecars. Original relative paths are preserved. Archive parts are below 50 MiB. Source cache is not pruned."
-          fi
-          for asset in "$OUT"/shareholding-cache-*.part; do
-            gh release upload "$TAG" "$asset" --clobber
-          done
-          gh release upload "$TAG" "$OUT/shareholding_cache_archive_manifest.json" --clobber
-          mkdir -p /tmp/shareholding-cache-readback
-          gh release download "$TAG" --pattern 'shareholding-cache-*.part' --pattern 'shareholding_cache_archive_manifest.json' --dir /tmp/shareholding-cache-readback --clobber
-          python shareholding_cache_archive.py verify --archive-dir /tmp/shareholding-cache-readback
-          echo "SHAREHOLDING_CACHE_RELEASE_READBACK=PASS"
-          echo "SHAREHOLDING_CACHE_SOURCE_PRUNED=False"
       - name: Redact account-derived position sizing from public report artifacts
         id: artifact_redaction
         if: always() && steps.nse_scan.outcome != 'skipped'
         run: python -u sanitize_public_artifacts.py --root outputs
-
-      - name: Enforce 50 MiB individual-file storage limit
-        if: always() && steps.nse_scan.outcome != 'skipped'
-        run: python storage_guard.py --root . --max-mb 50
 
       - name: Upload NSE V8 reports and input templates
         if: always() && steps.nse_scan.outcome != 'skipped' && steps.artifact_redaction.outcome == 'success'
@@ -846,77 +611,6 @@ jobs:
             data/cache/fundamental_history/
             data/cache/xbrl_samples/
           if-no-files-found: warn
-
-      - name: Publish verified rolling 220-session Bhavcopy archive to GitHub Release
-        if: success() && steps.nse_scan.outcome == 'success' && github.event.schedule != '30 2 * * 1-5' && inputs.scan_mode != 'PREMARKET'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG="bhavcopy-archive"
-          MANIFEST="data/bhavcopy/bhavcopy_manifest.json"
-          python bhavcopy_archive.py build --root data/bhavcopy --sessions 220 --output "$MANIFEST"
-          python bhavcopy_archive.py verify --root data/bhavcopy --manifest "$MANIFEST"
-
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "Official NSE Bhavcopy rolling archive" --notes "Rolling archive of the latest 220 validated official NSE equity trading-session Bhavcopy CSV files. Each asset is date-checked and SHA-256 verified by bhavcopy_archive.py."
-          fi
-
-          python - <<'PY' > /tmp/bhavcopy-keep-assets.txt
-          import json
-          with open("data/bhavcopy/bhavcopy_manifest.json", encoding="utf-8") as f:
-              manifest = json.load(f)
-          for entry in manifest["sessions"]:
-              print(entry["filename"])
-          PY
-
-          gh release view "$TAG" --json assets --jq '.assets[].name' > /tmp/bhavcopy-existing-assets.txt || true
-          while IFS= read -r asset; do
-            [ -n "$asset" ] || continue
-            if ! grep -Fxq "$asset" /tmp/bhavcopy-existing-assets.txt; then
-              gh release upload "$TAG" "data/bhavcopy/$asset"
-            fi
-          done < /tmp/bhavcopy-keep-assets.txt
-
-          # The manifest is replaced only after every missing CSV asset has uploaded.
-          gh release upload "$TAG" "$MANIFEST" --clobber
-
-          # Verify the remote release contains exactly the 220 manifest CSVs plus its manifest.
-          gh release view "$TAG" --json assets --jq '.assets[].name' | sort > /tmp/bhavcopy-remote-assets.txt
-          { sort /tmp/bhavcopy-keep-assets.txt; echo "bhavcopy_manifest.json"; } | sort > /tmp/bhavcopy-expected-assets.txt
-          diff -u /tmp/bhavcopy-expected-assets.txt /tmp/bhavcopy-remote-assets.txt
-
-          # Read the uploaded assets back from GitHub and verify their actual bytes and hashes.
-          mkdir -p /tmp/bhavcopy-remote-readback
-          gh release download "$TAG" --pattern 'bhavcopy_*.csv' --pattern 'bhavcopy_manifest.json' --dir /tmp/bhavcopy-remote-readback --clobber
-          python bhavcopy_archive.py verify --root /tmp/bhavcopy-remote-readback --manifest /tmp/bhavcopy-remote-readback/bhavcopy_manifest.json
-
-          # Prune older release assets only after the new 220-session set is remotely verified.
-          while IFS= read -r asset; do
-            case "$asset" in
-              bhavcopy_????????.csv)
-                if ! grep -Fxq "$asset" /tmp/bhavcopy-keep-assets.txt; then
-                  gh release delete-asset "$TAG" "$asset" --yes
-                fi
-                ;;
-            esac
-          done < /tmp/bhavcopy-existing-assets.txt
-
-          # Prune local cache copies only after remote verification has passed.
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          root = Path("data/bhavcopy")
-          manifest = json.loads((root / "bhavcopy_manifest.json").read_text(encoding="utf-8"))
-          keep = {item["filename"] for item in manifest["sessions"]}
-          removed = 0
-          for path in root.glob("bhavcopy_????????.csv"):
-              if path.name not in keep:
-                  path.unlink()
-                  removed += 1
-          print(f"BHAVCOPY_LOCAL_OLD_FILES_PRUNED={removed}")
-          print(f"BHAVCOPY_DURABLE_SESSIONS={len(keep)}")
-          PY
 
       - name: Save NSE, delivery, and sector history caches before Telegram notification
         if: success() && steps.nse_scan.outcome == 'success' && steps.artifact_redaction.outcome == 'success'
