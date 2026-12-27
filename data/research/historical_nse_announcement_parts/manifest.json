@@ -1,6 +1,6 @@
 {
   "format": "nse-announcement-csv-parts-v1",
-  "generated_at_utc": "2026-12-27T16:40:04.882158+00:00",
+  "generated_at_utc": "2026-12-27T21:04:14.528868+00:00",
   "source_legacy_filename": "historical_nse_announcements.csv",
   "columns": [
     "Symbol",
@@ -18,7 +18,7 @@
     "IdentityStatus",
     "DateStatus"
   ],
-  "total_rows": 179453,
+  "total_rows": 182451,
   "max_part_bytes": 26214400,
   "part_count": 5,
   "parts": [
@@ -36,21 +36,21 @@
     },
     {
       "path": "part-00003.csv",
-      "bytes": 26213964,
-      "rows": 41481,
-      "sha256": "8b9babfb42659e030634c1a9d2e1b845276fab5d14b37fb19b8f5323b775109a"
+      "bytes": 26213437,
+      "rows": 41352,
+      "sha256": "48a29a8aafe1b923058d0a23ac77e461105856631ec41798bb24459a39391857"
     },
     {
       "path": "part-00004.csv",
-      "bytes": 26213797,
-      "rows": 40730,
-      "sha256": "e8f912d2d4ada385bf03c2f0bc07fcaec856cc209db94c4bbdcefc40cfe22bd3"
+      "bytes": 26214188,
+      "rows": 40816,
+      "sha256": "dcdbdf93376e43db21441e3f6f33527ba8404e3956adb65f42f024c6dec3b965"
     },
     {
       "path": "part-00005.csv",
-      "bytes": 8949583,
-      "rows": 14322,
-      "sha256": "d973ea7bb0d62f18439514659bcaf3c3bcffd17e833fb4687937dd3c3309a4f8"
+      "bytes": 10883152,
+      "rows": 17363,
+      "sha256": "0a3805b5bcedaccded8b7cb69fbc9c8dd8288dc55c2219b48fc97e6ae49cff49"
     }
   ],
   "verified": true
