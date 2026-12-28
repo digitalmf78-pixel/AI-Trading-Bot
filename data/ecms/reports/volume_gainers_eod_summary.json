@@ -5,7 +5,7 @@
   "page_session_date_ist": "2026-12-29",
   "bhavcopy_date_ist": "2026-12-28",
   "data_as_of_date_ist": "2026-12-28",
-  "eod_scan_captured_at_ist": "2026-12-29T03:07:48.381365+05:30",
+  "eod_scan_captured_at_ist": "2026-12-29T03:10:35.436818+05:30",
   "morning_comparison_date_ist": "2026-12-29",
   "eod_data_current_for_scan_date": true,
   "page_freshness_evidence": "NSE_API_HTTP_DATE_HEADER_MATCH",
@@ -38,8 +38,8 @@
   "official_xbrl_fully_verified": 0,
   "official_xbrl_partially_verified": 0,
   "official_xbrl_not_verified": 0,
-  "provider_attempted": 22,
-  "provider_cache_reused": 0,
+  "provider_attempted": 5,
+  "provider_cache_reused": 17,
   "provider_cooldown_deferred": 0,
   "provider_failed": 0,
   "free_source_attempted": 0,
@@ -56,6 +56,6 @@
   "corporate_actions_data_found": 0,
   "corporate_action_disclosures_found": 0,
   "page_limit_note": "Processes every row returned by NSE page; page currently labels table Top 25.",
-  "generated_at_ist": "2026-12-29T03:09:38.890229+05:30",
+  "generated_at_ist": "2026-12-29T03:12:22.607943+05:30",
   "state_file": "data/cache/ecms/volume_gainers_previous_eod.csv"
 }

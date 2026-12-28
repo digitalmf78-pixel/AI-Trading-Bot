@@ -1,23 +1,23 @@
 {
   "schema_version": "1.0",
   "system": "ECMS",
-  "generated_at_utc": "2026-12-28T21:40:26Z",
+  "generated_at_utc": "2026-12-28T21:43:09Z",
   "run": {
-    "id": "52390821023",
-    "run_number": 1147,
+    "id": "52391066869",
+    "run_number": 1148,
     "event": "schedule",
     "mode": "EOD",
     "conclusion": "success",
-    "started_at": "2026-12-28T21:37:11Z",
-    "completed_at": "2026-12-28T21:39:51Z",
-    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/52390821023",
+    "started_at": "2026-12-28T21:38:43Z",
+    "completed_at": "2026-12-28T21:42:38Z",
+    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/52391066869",
     "scanner_status": "SUCCESS"
   },
   "data_status": {
     "status": "AVAILABLE",
     "scanner_status": "SUCCESS",
     "as_of_date": "2026-12-29",
-    "last_success_at": "2026-12-28T21:39:51Z",
+    "last_success_at": "2026-12-28T21:42:38Z",
     "source": "validated ECMS workflow artifact",
     "message": "Latest ECMS EOD research report is available.",
     "warnings": []
@@ -29,7 +29,7 @@
     "page_session_date_ist": "2026-12-29",
     "bhavcopy_date_ist": "2026-12-28",
     "data_as_of_date_ist": "2026-12-28",
-    "eod_scan_captured_at_ist": "2026-12-29T03:07:48.381365+05:30",
+    "eod_scan_captured_at_ist": "2026-12-29T03:10:35.436818+05:30",
     "morning_comparison_date_ist": "2026-12-29",
     "eod_data_current_for_scan_date": true,
     "page_freshness_evidence": "NSE_API_HTTP_DATE_HEADER_MATCH",
@@ -62,8 +62,8 @@
     "official_xbrl_fully_verified": 0,
     "official_xbrl_partially_verified": 0,
     "official_xbrl_not_verified": 0,
-    "provider_attempted": 22,
-    "provider_cache_reused": 0,
+    "provider_attempted": 5,
+    "provider_cache_reused": 17,
     "provider_cooldown_deferred": 0,
     "provider_failed": 0,
     "free_source_attempted": 0,
@@ -80,7 +80,7 @@
     "corporate_actions_data_found": 0,
     "corporate_action_disclosures_found": 0,
     "page_limit_note": "Processes every row returned by NSE page; page currently labels table Top 25.",
-    "generated_at_ist": "2026-12-29T03:09:38.890229+05:30",
+    "generated_at_ist": "2026-12-29T03:12:22.607943+05:30",
     "state_file": "data/cache/ecms/volume_gainers_previous_eod.csv"
   },
   "tables": {
@@ -5537,6 +5537,17 @@
     }
   ],
   "history": [
+    {
+      "id": "52391066869",
+      "run_number": 1148,
+      "event": "schedule",
+      "mode": "EOD",
+      "conclusion": "success",
+      "started_at": "2026-12-28T21:38:43Z",
+      "completed_at": "2026-12-28T21:42:38Z",
+      "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/52391066869",
+      "scanner_status": "SUCCESS"
+    },
     {
       "id": "52390821023",
       "run_number": 1147,
