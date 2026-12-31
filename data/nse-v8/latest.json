@@ -1,23 +1,23 @@
 {
   "schema_version": "1.0",
   "system": "NSE_V8",
-  "generated_at_utc": "2026-12-30T22:39:14Z",
+  "generated_at_utc": "2026-12-31T09:52:18Z",
   "run": {
-    "id": "52853003824",
-    "run_number": 442,
+    "id": "52941544617",
+    "run_number": 443,
     "event": "schedule",
     "mode": "",
     "conclusion": "success",
-    "started_at": "2026-12-30T22:27:36Z",
-    "completed_at": "2026-12-30T22:38:45Z",
-    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/52853003824",
+    "started_at": "2026-12-31T09:41:16Z",
+    "completed_at": "2026-12-31T09:51:50Z",
+    "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/52941544617",
     "scanner_status": "SUCCESS"
   },
   "data_status": {
     "status": "AVAILABLE",
     "scanner_status": "SUCCESS",
     "as_of_date": "2026-12-30",
-    "last_success_at": "2026-12-30T22:38:45Z",
+    "last_success_at": "2026-12-31T09:51:50Z",
     "source": "validated nse-v8-reports workflow artifact",
     "message": "Latest NSE V8 EOD report is available.",
     "warnings": []
@@ -1294,6 +1294,17 @@
     }
   ],
   "history": [
+    {
+      "id": "52941544617",
+      "run_number": 443,
+      "event": "schedule",
+      "mode": "",
+      "conclusion": "success",
+      "started_at": "2026-12-31T09:41:16Z",
+      "completed_at": "2026-12-31T09:51:50Z",
+      "url": "https://github.com/digitalmf78-pixel/AI-Trading-Bot/actions/runs/52941544617",
+      "scanner_status": "SUCCESS"
+    },
     {
       "id": "52853003824",
       "run_number": 442,
