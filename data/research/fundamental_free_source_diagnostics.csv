@@ -9332,3 +9332,21 @@ TMB,Tamilnad Mercantile Bank Limited,Tickertape,DATA_FOUND,,EPS;ROEPercent,"{""E
 TMCV,Tata Motors Limited,NSE Official Shareholding XBRL,NO_FILING_FOUND,,,{},{},https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern/,,{},2026-12-31T22:48:20.347659+00:00,24.747
 TMCV,Tata Motors Limited,Moneycontrol,DATA_FOUND,,,{},{},https://www.moneycontrol.com/,,{},2026-12-31T22:48:20.347659+00:00,24.747
 TMCV,Tata Motors Limited,Tickertape,DATA_FOUND,,EPS;ROEPercent,"{""EPS"": ""0"", ""ROEPercent"": ""0""}","{""EPS"": 16.45696540087024, ""ROEPercent"": 26.04547212790648}",https://www.tickertape.in/,,{},2026-12-31T22:48:20.347659+00:00,24.747
+TNTELE,Tamilnadu Telecommunication Limited,NSE Official Shareholding XBRL,NO_FILING_FOUND,,,{},{},https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern/,,{},2027-01-01T03:42:32.763626+00:00,8.949
+TNTELE,Tamilnadu Telecommunication Limited,Moneycontrol,DATA_FOUND,,,{},{},https://www.moneycontrol.com/,,{},2027-01-01T03:42:32.763626+00:00,8.949
+TNTELE,Tamilnadu Telecommunication Limited,Tickertape,NO_SEARCH_RESULTS,Tickertape did not return an exact NSE ticker symbol for the supplied company/symbol query,,{},{},https://www.tickertape.in/,,{},2027-01-01T03:42:32.763626+00:00,8.949
+TRACXN,Tracxn Technologies Limited,NSE Official Shareholding XBRL,NO_FILING_FOUND,,,{},{},https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern/,,{},2027-01-01T03:42:32.763626+00:00,8.765
+TRACXN,Tracxn Technologies Limited,Moneycontrol,DATA_FOUND,,,{},{},https://www.moneycontrol.com/,,{},2027-01-01T03:42:32.763626+00:00,8.765
+TRACXN,Tracxn Technologies Limited,Tickertape,NO_SEARCH_RESULTS,Tickertape did not return an exact NSE ticker symbol for the supplied company/symbol query,,{},{},https://www.tickertape.in/,,{},2027-01-01T03:42:32.763626+00:00,8.765
+TRAVELPLUS,Travelstack Tech Limited,NSE Official Shareholding XBRL,NO_FILING_FOUND,,,{},{},https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern/,,{},2027-01-01T03:42:32.763626+00:00,9.047
+TRAVELPLUS,Travelstack Tech Limited,Moneycontrol,DATA_FOUND,,,{},{},https://www.moneycontrol.com/,,{},2027-01-01T03:42:32.763626+00:00,9.047
+TRAVELPLUS,Travelstack Tech Limited,Tickertape,NO_SEARCH_RESULTS,Tickertape did not return an exact NSE ticker symbol for the supplied company/symbol query,,{},{},https://www.tickertape.in/,,{},2027-01-01T03:42:32.763626+00:00,9.047
+TRIDENT,Trident Limited,NSE Official Shareholding XBRL,NO_FILING_FOUND,,,{},{},https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern/,,{},2027-01-01T03:42:32.763626+00:00,8.735
+TRIDENT,Trident Limited,Moneycontrol,EMPTY,,,{},{},https://www.moneycontrol.com/,,{},2027-01-01T03:42:32.763626+00:00,8.735
+TRIDENT,Trident Limited,Tickertape,NO_SEARCH_RESULTS,Tickertape did not return an exact NSE ticker symbol for the supplied company/symbol query,,{},{},https://www.tickertape.in/,,{},2027-01-01T03:42:32.763626+00:00,8.735
+TRIVENI,Triveni Engineering & Industries Limited,NSE Official Shareholding XBRL,NO_FILING_FOUND,,,{},{},https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern/,,{},2027-01-01T03:42:32.763626+00:00,2.276
+TRIVENI,Triveni Engineering & Industries Limited,Moneycontrol,IDENTITY_UNVERIFIED,Moneycontrol search result could not be matched to the NSE symbol/company name,,{},{},https://www.moneycontrol.com/,,{},2027-01-01T03:42:32.763626+00:00,2.276
+TRIVENI,Triveni Engineering & Industries Limited,Tickertape,NO_SEARCH_RESULTS,Tickertape did not return an exact NSE ticker symbol for the supplied company/symbol query,,{},{},https://www.tickertape.in/,,{},2027-01-01T03:42:32.763626+00:00,2.276
+TTKPRESTIG,TTK Prestige Limited,NSE Official Shareholding XBRL,NO_FILING_FOUND,,,{},{},https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern/,,{},2027-01-01T03:42:32.763626+00:00,9.167
+TTKPRESTIG,TTK Prestige Limited,Moneycontrol,DATA_FOUND,,,{},{},https://www.moneycontrol.com/,,{},2027-01-01T03:42:32.763626+00:00,9.167
+TTKPRESTIG,TTK Prestige Limited,Tickertape,NO_SEARCH_RESULTS,Tickertape did not return an exact NSE ticker symbol for the supplied company/symbol query,,{},{},https://www.tickertape.in/,,{},2027-01-01T03:42:32.763626+00:00,9.167
